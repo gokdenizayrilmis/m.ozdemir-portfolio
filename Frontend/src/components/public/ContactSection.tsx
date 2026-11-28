@@ -1,6 +1,6 @@
 import { SiteSettings } from '@/types';
-import { formatPhoneNumber } from '@/utils/cn';
 import ContactActionButtons from '@/components/public/ContactActionButtons';
+import TrackedPhoneLink from '@/components/public/TrackedPhoneLink';
 import { FadeIn } from '@/components/public/MotionPrimitives';
 import { Phone, Mail, MapPin, Clock, Info } from 'lucide-react';
 
@@ -10,7 +10,9 @@ interface ContactSectionProps {
 
 export default function ContactSection({ settings }: ContactSectionProps) {
   const phone = settings?.phoneNumbers?.[0] || '+90 552 265 64 36';
-  const secondPhone = settings?.phoneNumbers?.[1] || '0 553 794 26 00';
+  const secondPhone = settings?.phoneNumbers?.[1] ?? '';
+  const workingHours =
+    settings?.workingHours || 'Pazartesi - Cumartesi: 09:30 - 19:00';
   const email = settings?.email || 'mustafaozdemir@yahoo.com';
   const address =
     settings?.address ||
@@ -68,21 +70,21 @@ export default function ContactSection({ settings }: ContactSectionProps) {
                     Telefon Numaraları
                   </h3>
                   <p className="text-xs text-espresso-800/80">
-                    <a
-                      href={`tel:${formatPhoneNumber(phone)}`}
+                    <TrackedPhoneLink
+                      phone={phone}
+                      sourcePageSlug="/"
                       className="hover:text-bronze-700 font-medium transition"
-                    >
-                      {phone}
-                    </a>
+                    />
                   </p>
-                  <p className="text-xs text-espresso-800/80">
-                    <a
-                      href={`tel:${formatPhoneNumber(secondPhone)}`}
-                      className="hover:text-bronze-700 font-medium transition"
-                    >
-                      {secondPhone}
-                    </a>
-                  </p>
+                  {secondPhone.trim() && (
+                    <p className="text-xs text-espresso-800/80">
+                      <TrackedPhoneLink
+                        phone={secondPhone}
+                        sourcePageSlug="/"
+                        className="hover:text-bronze-700 font-medium transition"
+                      />
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -114,8 +116,7 @@ export default function ContactSection({ settings }: ContactSectionProps) {
                     Çalışma Saatleri
                   </h3>
                   <p className="text-xs text-espresso-800/75 mt-1 leading-relaxed">
-                    Pazartesi - Cumartesi: 09:30 - 19:00 <br />
-                    (Pazar günleri kapalıdır)
+                    {workingHours}
                   </p>
                 </div>
               </div>

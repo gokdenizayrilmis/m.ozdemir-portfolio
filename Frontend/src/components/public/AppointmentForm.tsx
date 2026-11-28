@@ -1,17 +1,23 @@
+import { SiteSettings } from '@/types';
 import ContactActionButtons from '@/components/public/ContactActionButtons';
 import { Sparkles } from 'lucide-react';
 
 interface AppointmentFormProps {
   sourcePageSlug?: string;
   defaultSubject?: string;
+  settings?: SiteSettings | null;
   className?: string;
 }
 
 export default function AppointmentForm({
   sourcePageSlug,
   defaultSubject = 'Randevu ve Bilgi Talebi',
+  settings,
   className = '',
 }: AppointmentFormProps) {
+  const phone = settings?.phoneNumbers?.[0] || '+90 552 265 64 36';
+  const whatsappNumber = settings?.whatsAppNumber || '905522656436';
+
   return (
     <div
       className={`bg-white rounded-3xl p-6 sm:p-8 border border-bronze-200/80 shadow-md space-y-4 ${className}`}
@@ -37,6 +43,8 @@ export default function AppointmentForm({
       </p>
 
       <ContactActionButtons
+        phone={phone}
+        whatsappNumber={whatsappNumber}
         layout="grid"
         sourcePageSlug={sourcePageSlug}
         whatsappMessage={`Merhaba Prof. Dr. Mustafa Özdemir Kliniği, ${defaultSubject} hakkında bilgi ve randevu almak istiyorum.`}

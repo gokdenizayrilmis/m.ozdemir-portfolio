@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Category, SiteSettings } from '@/types';
-import { formatPhoneNumber } from '@/utils/cn';
+import TrackedPhoneLink from '@/components/public/TrackedPhoneLink';
 import { Phone, Mail, MapPin, Clock, ShieldCheck } from 'lucide-react';
 
 interface FooterProps {
@@ -12,9 +12,14 @@ export default function Footer({ categories, settings }: FooterProps) {
   const currentYear = new Date().getFullYear();
   const phone = settings?.phoneNumbers?.[0] || '+90 552 265 64 36';
   const email = settings?.email || 'mustafaozdemir@yahoo.com';
+  const workingHours =
+    settings?.workingHours || 'Pazartesi - Cumartesi: 09:30 - 19:00';
   const address =
     settings?.address ||
     'Ataköy 7-8-9-10. Kısım Mah. Çobançeşme E-5 Yanyol Cad. Ataköy Towers B-Blok No:146, 34158 Bakırköy/İstanbul';
+  const legalNotice =
+    settings?.legalNotice ||
+    'Bu sitede yer alan hiç bir bilgi referans olarak kabul edilmemeli, hekim gözetimi olmaksızın bu bilgiler ışığında uygulama yapılmamalıdır. Bu site kozmetoloji ve lazer epilasyon uygulamaları hakkında genel bilgiler sunar, reklam amacı gütmez, T.C. Sağlık Bakanlığı yönergeleri ışığında medikal estetik uygulamaları ve lazer epilasyon fiyatlarını belirtmez. Lütfen her türlü uygulama için hekiminize danışınız.';
 
   return (
     <footer className="bg-espresso-950 text-peach-100/75 text-sm border-t border-espresso-900 pb-20 lg:pb-0">
@@ -57,7 +62,7 @@ export default function Footer({ categories, settings }: FooterProps) {
             ))}
             <li>
               <Link href="/blog" className="hover:text-peach-200 transition">
-                Dermatoloji Blog & Makaleler
+                Dermatoloji Blog &amp; Makaleler
               </Link>
             </li>
           </ul>
@@ -66,7 +71,7 @@ export default function Footer({ categories, settings }: FooterProps) {
         {/* Quick Links Column */}
         <div className="space-y-4">
           <h4 className="text-white font-semibold text-sm tracking-wide uppercase">
-            Kurumsal & Bilgi
+            Kurumsal &amp; Bilgi
           </h4>
           <ul className="space-y-2 text-xs">
             <li>
@@ -76,22 +81,17 @@ export default function Footer({ categories, settings }: FooterProps) {
             </li>
             <li>
               <Link href="/#iletisim" className="hover:text-peach-200 transition">
-                Klinik Konumu & Ulaşım
+                Klinik Konumu &amp; Ulaşım
               </Link>
             </li>
             <li>
               <Link href="/kvkk" className="hover:text-peach-200 transition">
-                KVKK & Aydınlatma Metni
+                KVKK &amp; Aydınlatma Metni
               </Link>
             </li>
             <li>
               <Link href="/kvkk" className="hover:text-peach-200 transition">
                 Çerez Politikası
-              </Link>
-            </li>
-            <li>
-              <Link href="/admin/login" className="hover:text-bronze-400 transition text-[10px]">
-                Yönetici Girişi
               </Link>
             </li>
           </ul>
@@ -100,7 +100,7 @@ export default function Footer({ categories, settings }: FooterProps) {
         {/* Contact Column */}
         <div className="space-y-4">
           <h4 className="text-white font-semibold text-sm tracking-wide uppercase">
-            İletişim & Randevu
+            İletişim &amp; Randevu
           </h4>
           <div className="space-y-3 text-xs">
             <div className="flex items-start gap-2.5">
@@ -109,9 +109,10 @@ export default function Footer({ categories, settings }: FooterProps) {
             </div>
             <div className="flex items-center gap-2.5">
               <Phone className="w-4 h-4 text-bronze-400 shrink-0" />
-              <a href={`tel:${formatPhoneNumber(phone)}`} className="hover:text-white transition">
-                {phone}
-              </a>
+              <TrackedPhoneLink
+                phone={phone}
+                className="hover:text-white transition"
+              />
             </div>
             <div className="flex items-center gap-2.5">
               <Mail className="w-4 h-4 text-bronze-400 shrink-0" />
@@ -121,7 +122,7 @@ export default function Footer({ categories, settings }: FooterProps) {
             </div>
             <div className="flex items-center gap-2.5">
               <Clock className="w-4 h-4 text-bronze-400 shrink-0" />
-              <span>Pazartesi - Cumartesi: 09:30 - 19:00</span>
+              <span>{workingHours}</span>
             </div>
           </div>
         </div>
@@ -132,13 +133,7 @@ export default function Footer({ categories, settings }: FooterProps) {
             Bilgilendirme
           </h4>
           <p className="text-peach-100/70 text-xs leading-relaxed">
-            Bu sitede yer alan hiç bir bilgi referans olarak kabul edilmemeli,
-            hekim gözetimi olmaksızın bu bilgiler ışığında uygulama
-            yapılmamalıdır. Bu site kozmetoloji ve lazer epilasyon uygulamaları
-            hakkında genel bilgiler sunar, reklam amacı gütmez, T.C Sağlık
-            Bakanlığı yönergeleri ışığında medikal estetik uygulamaları ve lazer
-            epilasyon fiyatlarını belirtmez. Lütfen her türlü uygulama için
-            hekiminize danışınız.
+            {legalNotice}
           </p>
         </div>
       </div>
@@ -157,4 +152,3 @@ export default function Footer({ categories, settings }: FooterProps) {
     </footer>
   );
 }
-

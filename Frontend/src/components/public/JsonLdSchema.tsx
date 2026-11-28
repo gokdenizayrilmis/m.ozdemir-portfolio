@@ -1,3 +1,4 @@
+import { SITE_URL } from '@/constants/api-endpoints';
 import { FaqItem, SiteSettings, Treatment, BlogPost } from '@/types';
 
 interface JsonLdProps {
@@ -13,7 +14,7 @@ export default function JsonLdSchema({
   settings,
   treatment,
   blog,
-  url = 'https://drmustafaozdemir.com',
+  url = SITE_URL,
 }: JsonLdProps) {
   const schemas: object[] = [];
 

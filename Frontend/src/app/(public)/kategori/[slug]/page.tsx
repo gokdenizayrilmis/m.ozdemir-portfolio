@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import { SITE_URL } from '@/constants/api-endpoints';
 import { categoryService, treatmentService } from '@/services';
 import TreatmentCard from '@/components/public/TreatmentCard';
 import { ChevronRight } from 'lucide-react';
@@ -32,7 +33,9 @@ export async function generateMetadata({
     description,
     keywords: category.seo?.focusKeywords?.join(', '),
     alternates: {
-      canonical: `https://drmustafaozdemir.com/kategori/${category.slug}`,
+      canonical:
+        category.seo?.canonicalUrl?.trim() ||
+        `${SITE_URL}/kategori/${category.slug}`,
     },
   };
 }

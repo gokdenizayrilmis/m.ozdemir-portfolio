@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
+import { SITE_URL } from '@/constants/api-endpoints';
 import { blogService } from '@/services';
 import { ArrowRight, BookOpen } from 'lucide-react';
 
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
   description:
     'Prof. Dr. Mustafa Özdemir tarafından kaleme alınan güncel dermatoloji makaleleri, leke tedavileri, ben takibi, akne ve cilt sağlığı rehberi.',
   alternates: {
-    canonical: 'https://drmustafaozdemir.com/blog',
+    canonical: `${SITE_URL}/blog`,
   },
 };
 

@@ -1,9 +1,11 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import { SITE_URL } from '@/constants/api-endpoints';
 import { blogService, settingsService } from '@/services';
 import JsonLdSchema from '@/components/public/JsonLdSchema';
 import AppointmentForm from '@/components/public/AppointmentForm';
+import { resolveMediaUrl } from '@/utils/cn';
 import { ChevronRight, Calendar, User, ArrowLeft } from 'lucide-react';
 
 interface PageProps {
@@ -26,20 +28,28 @@ export async function generateMetadata({
   const title =
     blog.seo?.metaTitle || `${blog.title} | Prof. Dr. Mustafa Özdemir`;
   const description = blog.seo?.metaDescription || blog.summary;
+  const canonicalUrl =
+    blog.seo?.canonicalUrl?.trim() || `${SITE_URL}/blog/${blog.slug}`;
+  const ogImage = resolveMediaUrl(blog.seo?.ogImageUrl || blog.coverImageUrl);
 
   return {
     title,
     description,
     keywords: blog.seo?.focusKeywords?.join(', '),
     alternates: {
-      canonical: `https://drmustafaozdemir.com/blog/${blog.slug}`,
+      canonical: canonicalUrl,
+    },
+    robots: {
+      index: !blog.seo?.noIndex,
+      follow: !blog.seo?.noIndex,
     },
     openGraph: {
       title,
       description,
       type: 'article',
-      url: `https://drmustafaozdemir.com/blog/${blog.slug}`,
+      url: canonicalUrl,
       publishedTime: blog.publishedAt,
+      images: ogImage ? [{ url: ogImage, alt: blog.title }] : undefined,
     },
   };
 }
@@ -146,7 +156,8 @@ export default async function BlogDetailPage({ params }: PageProps) {
         <div className="mt-12">
           <AppointmentForm
             defaultSubject={`Blog Makale Randevu: ${blog.title}`}
-            sourcePageSlug={`blog/${blog.slug}`}
+            sourcePageSlug={`/blog/${blog.slug}`}
+            settings={settings}
             className="shadow-xl"
           />
         </div>

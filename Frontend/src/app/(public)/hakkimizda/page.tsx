@@ -1,4 +1,6 @@
 import { Metadata } from 'next';
+import { SITE_URL } from '@/constants/api-endpoints';
+import { settingsService } from '@/services';
 import AppointmentForm from '@/components/public/AppointmentForm';
 import { resolveMediaUrl } from '@/utils/cn';
 import { Award, GraduationCap, Building2, BookOpen } from 'lucide-react';
@@ -8,11 +10,12 @@ export const metadata: Metadata = {
   description:
     'Prof. Dr. Mustafa Özdemir akademik özgeçmişi, Cerrahpaşa Tıp Fakültesi mezuniyeti, profesörlük unvanı, bilimsel yayınları ve Bakırköy Ataköy kliniği.',
   alternates: {
-    canonical: 'https://drmustafaozdemir.com/hakkimizda',
+    canonical: `${SITE_URL}/hakkimizda`,
   },
 };
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const settings = await settingsService.getSettings();
   const portraitUrl = resolveMediaUrl('/uploads/corporate/doctor-portrait.jpg');
 
   return (
@@ -145,6 +148,8 @@ export default function AboutPage() {
           <div className="lg:col-span-4 space-y-6">
             <AppointmentForm
               defaultSubject="Prof. Dr. Mustafa Özdemir Muayene Randevusu"
+              sourcePageSlug="/hakkimizda"
+              settings={settings}
               className="shadow-xl border-amber-200/50"
             />
           </div>

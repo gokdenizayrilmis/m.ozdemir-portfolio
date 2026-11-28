@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import { SITE_URL } from '@/constants/api-endpoints';
 import { categoryService, treatmentService, settingsService } from '@/services';
 import JsonLdSchema from '@/components/public/JsonLdSchema';
 import FaqAccordion from '@/components/public/FaqAccordion';
@@ -42,13 +43,16 @@ export async function generateMetadata({
   const title =
     seo?.metaTitle || `${treatment.title} | Prof. Dr. Mustafa Özdemir`;
   const description = seo?.metaDescription || treatment.summary;
+  const canonicalUrl =
+    seo?.canonicalUrl?.trim() || `${SITE_URL}/${treatment.slug}`;
+  const ogImage = resolveMediaUrl(seo?.ogImageUrl || treatment.coverImageUrl);
 
   return {
     title,
     description,
     keywords: seo?.focusKeywords?.join(', '),
     alternates: {
-      canonical: `https://drmustafaozdemir.com/${treatment.slug}`,
+      canonical: canonicalUrl,
     },
     robots: {
       index: !seo?.noIndex,
@@ -57,10 +61,11 @@ export async function generateMetadata({
     openGraph: {
       title,
       description,
-      url: `https://drmustafaozdemir.com/${treatment.slug}`,
+      url: canonicalUrl,
       siteName: 'Prof. Dr. Mustafa Özdemir Kliniği',
       locale: 'tr_TR',
       type: 'article',
+      images: ogImage ? [{ url: ogImage, alt: treatment.title }] : undefined,
     },
   };
 }
@@ -281,10 +286,8 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
                   T.C. Sağlık Bakanlığı Bilgilendirmesi:
                 </strong>
                 <p className="mt-1">
-                  Mevzuat gereği sitemizde işlem fiyatları yer almamaktadır.
-                  Sayfadaki bilgiler genel bilgilendirme amaçlıdır; kesin tanı
-                  ve tedavi için mutlaka doktorunuza
-                  başvurunuz.
+                  {settings?.legalNotice ||
+                    'Mevzuat gereği sitemizde işlem fiyatları yer almamaktadır. Sayfadaki bilgiler genel bilgilendirme amaçlıdır; kesin tanı ve tedavi için mutlaka doktorunuza başvurunuz.'}
                 </p>
               </div>
             </div>
