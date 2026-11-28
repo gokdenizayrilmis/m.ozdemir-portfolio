@@ -40,3 +40,35 @@ public static class AuthConstants
     public const string RefreshTokenCookieName = "refresh_token";
     public const string RefreshTokenCookiePath = "/api/auth";
 }
+
+public static class ReservedSlugs
+{
+    private static readonly HashSet<string> Values = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "admin",
+        "api",
+        "blog",
+        "blogs",
+        "hakkimizda",
+        "kategori",
+        "kvkk",
+        "iletisim",
+        "health",
+        "login",
+        "logout",
+        "settings",
+        "treatments",
+        "categories",
+        "leads",
+        "media",
+        "uploads",
+        "robots.txt",
+        "sitemap.xml",
+        "favicon.ico",
+        "icon.png",
+        "apple-icon.png"
+    };
+
+    public static bool IsReserved(string? slug) =>
+        !string.IsNullOrWhiteSpace(slug) && Values.Contains(slug.Trim().Trim('/'));
+}

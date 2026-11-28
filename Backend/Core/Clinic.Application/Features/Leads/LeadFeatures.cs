@@ -6,6 +6,7 @@ using Clinic.Application.Common.Interfaces;
 using Clinic.Application.Common.Models;
 using Clinic.Domain.Constants;
 using Clinic.Domain.Entities;
+using FluentValidation;
 using MediatR;
 
 namespace Clinic.Application.Features.Leads;
@@ -264,6 +265,31 @@ public record TrackClickCommand(
     string? UtmCampaign = null
 ) : IRequest<Result<Lead>>;
 
+public class TrackClickCommandValidator : AbstractValidator<TrackClickCommand>
+{
+    public TrackClickCommandValidator()
+    {
+        RuleFor(x => x.ConversionType)
+            .NotEmpty().WithMessage("Dönüşüm tipi zorunludur.")
+            .Must(type =>
+                string.Equals(type?.Trim(), LeadConversionTypes.WhatsAppClick, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(type?.Trim(), LeadConversionTypes.PhoneClick, StringComparison.OrdinalIgnoreCase))
+            .WithMessage("Geçersiz dönüşüm tipi. Yalnızca WhatsAppClick veya PhoneClick kabul edilir.");
+
+        RuleFor(x => x.SourcePageSlug)
+            .MaximumLength(200).WithMessage("Kaynak sayfa adresi en fazla 200 karakter olabilir.");
+
+        RuleFor(x => x.UtmSource)
+            .MaximumLength(150).WithMessage("UTM Source en fazla 150 karakter olabilir.");
+
+        RuleFor(x => x.UtmMedium)
+            .MaximumLength(150).WithMessage("UTM Medium en fazla 150 karakter olabilir.");
+
+        RuleFor(x => x.UtmCampaign)
+            .MaximumLength(200).WithMessage("UTM Campaign en fazla 200 karakter olabilir.");
+    }
+}
+
 public class TrackClickCommandHandler : IRequestHandler<TrackClickCommand, Result<Lead>>
 {
     private readonly ILeadRepository _repository;
@@ -275,9 +301,12 @@ public class TrackClickCommandHandler : IRequestHandler<TrackClickCommand, Resul
 
     public async Task<Result<Lead>> Handle(TrackClickCommand request, CancellationToken cancellationToken)
     {
-        var conversionType = string.IsNullOrWhiteSpace(request.ConversionType)
-            ? LeadConversionTypes.WhatsAppClick
-            : request.ConversionType.Trim();
+        var conversionType = string.Equals(
+            request.ConversionType?.Trim(),
+            LeadConversionTypes.PhoneClick,
+            StringComparison.OrdinalIgnoreCase)
+            ? LeadConversionTypes.PhoneClick
+            : LeadConversionTypes.WhatsAppClick;
         var sourcePageSlug = string.IsNullOrWhiteSpace(request.SourcePageSlug)
             ? "/"
             : request.SourcePageSlug.Trim();

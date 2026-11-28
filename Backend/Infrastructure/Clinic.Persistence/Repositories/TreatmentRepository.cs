@@ -1,6 +1,8 @@
+using System.Text.RegularExpressions;
 using Clinic.Application.Common.Interfaces;
 using Clinic.Domain.Entities;
 using Clinic.Persistence.Context;
+using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace Clinic.Persistence.Repositories;
@@ -10,6 +12,26 @@ public class TreatmentRepository : BaseSlugMongoRepository<Treatment>, ITreatmen
     public TreatmentRepository(MongoDbContext context)
         : base(context.Treatments)
     {
+    }
+
+    public async Task<bool> IsCoverImageInUseAsync(
+        string normalizedMediaPath,
+        string? excludeId = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(normalizedMediaPath))
+            return false;
+
+        var escaped = Regex.Escape(normalizedMediaPath.Trim());
+        var filter = Builders<Treatment>.Filter.Eq(x => x.IsDeleted, false)
+                   & Builders<Treatment>.Filter.Regex(x => x.CoverImageUrl, new BsonRegularExpression($"{escaped}$", "i"));
+
+        if (!string.IsNullOrWhiteSpace(excludeId))
+        {
+            filter &= Builders<Treatment>.Filter.Ne(x => x.Id, excludeId);
+        }
+
+        return await Collection.Find(filter).AnyAsync(cancellationToken);
     }
 
     public async Task<List<Treatment>> GetAllAsync(string? categorySlug = null, bool onlyPublished = true, CancellationToken cancellationToken = default)

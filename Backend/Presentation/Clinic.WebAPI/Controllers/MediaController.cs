@@ -51,8 +51,7 @@ public class MediaController : ControllerBase
             folder,
             cancellationToken);
 
-        var fullUrl = $"{Request.Scheme}://{Request.Host}{relativePath}";
-        return Ok(Result<string>.Success(fullUrl, "Görsel başarıyla yüklendi."));
+        return Ok(Result<string>.Success(relativePath, "Görsel başarıyla yüklendi."));
     }
 
     [HttpDelete]

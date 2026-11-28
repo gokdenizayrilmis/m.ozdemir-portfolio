@@ -8,6 +8,7 @@ public interface ITreatmentRepository
     Task<Treatment?> GetByIdAsync(string id, CancellationToken cancellationToken = default);
     Task<Treatment?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default);
     Task<bool> ExistsBySlugAsync(string slug, string? excludeId = null, CancellationToken cancellationToken = default);
+    Task<bool> IsCoverImageInUseAsync(string normalizedMediaPath, string? excludeId = null, CancellationToken cancellationToken = default);
     Task CreateAsync(Treatment treatment, CancellationToken cancellationToken = default);
     Task UpdateAsync(Treatment treatment, CancellationToken cancellationToken = default);
     Task DeleteAsync(string id, CancellationToken cancellationToken = default);

@@ -20,7 +20,9 @@ public class TreatmentsController : BaseApiController
         [FromQuery] bool onlyPublished = true,
         CancellationToken cancellationToken = default)
     {
-        var result = await Mediator.Send(new GetAllTreatmentsQuery(categorySlug, onlyPublished), cancellationToken);
+        var isAdmin = User.Identity?.IsAuthenticated == true;
+        var effectiveOnlyPublished = isAdmin ? onlyPublished : true;
+        var result = await Mediator.Send(new GetAllTreatmentsQuery(categorySlug, effectiveOnlyPublished), cancellationToken);
         return Ok(result);
     }
 
@@ -28,7 +30,8 @@ public class TreatmentsController : BaseApiController
     [EnableRateLimiting(RateLimitPolicies.PublicRead)]
     public async Task<IActionResult> GetBySlug(string slug, CancellationToken cancellationToken = default)
     {
-        var result = await Mediator.Send(new GetTreatmentBySlugQuery(slug), cancellationToken);
+        var isAdmin = User.Identity?.IsAuthenticated == true;
+        var result = await Mediator.Send(new GetTreatmentBySlugQuery(slug, IncludeUnpublished: isAdmin), cancellationToken);
         return OkOrNotFound(result);
     }
 

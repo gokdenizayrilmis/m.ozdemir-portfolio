@@ -20,7 +20,9 @@ public class BlogsController : BaseApiController
         [FromQuery] bool onlyPublished = true,
         CancellationToken cancellationToken = default)
     {
-        var result = await Mediator.Send(new GetAllBlogsQuery(tag, onlyPublished), cancellationToken);
+        var isAdmin = User.Identity?.IsAuthenticated == true;
+        var effectiveOnlyPublished = isAdmin ? onlyPublished : true;
+        var result = await Mediator.Send(new GetAllBlogsQuery(tag, effectiveOnlyPublished), cancellationToken);
         return Ok(result);
     }
 
@@ -28,7 +30,8 @@ public class BlogsController : BaseApiController
     [EnableRateLimiting(RateLimitPolicies.PublicRead)]
     public async Task<IActionResult> GetBySlug(string slug, CancellationToken cancellationToken = default)
     {
-        var result = await Mediator.Send(new GetBlogBySlugQuery(slug), cancellationToken);
+        var isAdmin = User.Identity?.IsAuthenticated == true;
+        var result = await Mediator.Send(new GetBlogBySlugQuery(slug, IncludeUnpublished: isAdmin), cancellationToken);
         return OkOrNotFound(result);
     }
 

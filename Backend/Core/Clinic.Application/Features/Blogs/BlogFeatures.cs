@@ -29,7 +29,8 @@ public class GetAllBlogsQueryHandler : IRequestHandler<GetAllBlogsQuery, Result<
 }
 
 // 2. GetBlogBySlugQuery
-public record GetBlogBySlugQuery(string Slug) : IRequest<Result<BlogPost>>;
+public record GetBlogBySlugQuery(string Slug, bool IncludeUnpublished = false)
+    : IRequest<Result<BlogPost>>;
 
 public class GetBlogBySlugQueryHandler : IRequestHandler<GetBlogBySlugQuery, Result<BlogPost>>
 {
@@ -43,7 +44,7 @@ public class GetBlogBySlugQueryHandler : IRequestHandler<GetBlogBySlugQuery, Res
     public async Task<Result<BlogPost>> Handle(GetBlogBySlugQuery request, CancellationToken cancellationToken)
     {
         var blog = await _repository.GetBySlugAsync(request.Slug, cancellationToken);
-        if (blog is null)
+        if (blog is null || (!request.IncludeUnpublished && !blog.IsPublished))
         {
             return Result<BlogPost>.Failure($"'{request.Slug}' adresine sahip blog yazısı bulunamadı.");
         }
@@ -102,8 +103,8 @@ public class CreateBlogCommandHandler : IRequestHandler<CreateBlogCommand, Resul
             Title = request.Title.Trim(),
             Slug = normalizedSlug,
             Summary = request.Summary.Trim(),
-            HtmlContent = request.HtmlContent,
-            CoverImageUrl = request.CoverImageUrl,
+            HtmlContent = request.HtmlContent.SanitizeMedicalHtml(),
+            CoverImageUrl = request.CoverImageUrl.ToNormalizedMediaPath(),
             Author = string.IsNullOrWhiteSpace(request.Author) ? "Prof. Dr. Mustafa Özdemir" : request.Author.Trim(),
             PublishedAt = DateTime.UtcNow,
             IsPublished = request.IsPublished,
@@ -178,8 +179,8 @@ public class UpdateBlogCommandHandler : IRequestHandler<UpdateBlogCommand, Resul
         existing.Title = request.Title.Trim();
         existing.Slug = normalizedSlug;
         existing.Summary = request.Summary.Trim();
-        existing.HtmlContent = request.HtmlContent;
-        existing.CoverImageUrl = request.CoverImageUrl;
+        existing.HtmlContent = request.HtmlContent.SanitizeMedicalHtml();
+        existing.CoverImageUrl = request.CoverImageUrl.ToNormalizedMediaPath();
         existing.Author = string.IsNullOrWhiteSpace(request.Author) ? existing.Author : request.Author.Trim();
         existing.IsPublished = request.IsPublished;
         existing.Tags = request.Tags ?? new List<string>();
@@ -201,15 +202,18 @@ public record DeleteBlogCommand(string Id) : IRequest<Result>;
 public class DeleteBlogCommandHandler : IRequestHandler<DeleteBlogCommand, Result>
 {
     private readonly IBlogPostRepository _repository;
+    private readonly ITreatmentRepository _treatmentRepository;
     private readonly INextJsRevalidationService _revalidationService;
     private readonly IImageStorageService _imageStorageService;
 
     public DeleteBlogCommandHandler(
         IBlogPostRepository repository,
+        ITreatmentRepository treatmentRepository,
         INextJsRevalidationService revalidationService,
         IImageStorageService imageStorageService)
     {
         _repository = repository;
+        _treatmentRepository = treatmentRepository;
         _revalidationService = revalidationService;
         _imageStorageService = imageStorageService;
     }
@@ -224,7 +228,16 @@ public class DeleteBlogCommandHandler : IRequestHandler<DeleteBlogCommand, Resul
 
         await _repository.DeleteAsync(request.Id, cancellationToken);
 
-        await _imageStorageService.DeleteNonCorporateImageIfAnyAsync(existing.CoverImageUrl, cancellationToken);
+        var mediaPath = existing.CoverImageUrl.ToNormalizedMediaPath();
+        if (!string.IsNullOrWhiteSpace(mediaPath))
+        {
+            var usedInBlogs = await _repository.IsCoverImageInUseAsync(mediaPath, existing.Id, cancellationToken);
+            var usedInTreatments = await _treatmentRepository.IsCoverImageInUseAsync(mediaPath, null, cancellationToken);
+            if (!usedInBlogs && !usedInTreatments)
+            {
+                await _imageStorageService.DeleteNonCorporateImageIfAnyAsync(mediaPath, cancellationToken);
+            }
+        }
 
         await _revalidationService.RevalidatePathsAsync(new[] { "/", "/blog", $"/blog/{existing.Slug}" }, cancellationToken);
 

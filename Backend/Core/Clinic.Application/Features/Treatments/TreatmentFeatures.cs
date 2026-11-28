@@ -1,6 +1,7 @@
 using Clinic.Application.Common.Extensions;
 using Clinic.Application.Common.Interfaces;
 using Clinic.Application.Common.Models;
+using Clinic.Domain.Constants;
 using Clinic.Domain.Entities;
 using Clinic.Domain.ValueObjects;
 using FluentValidation;
@@ -80,7 +81,8 @@ public class GetAllTreatmentsQueryHandler : IRequestHandler<GetAllTreatmentsQuer
 }
 
 // 2. GetTreatmentBySlugQuery
-public record GetTreatmentBySlugQuery(string Slug) : IRequest<Result<Treatment>>;
+public record GetTreatmentBySlugQuery(string Slug, bool IncludeUnpublished = false)
+    : IRequest<Result<Treatment>>;
 
 public class GetTreatmentBySlugQueryHandler : IRequestHandler<GetTreatmentBySlugQuery, Result<Treatment>>
 {
@@ -94,7 +96,7 @@ public class GetTreatmentBySlugQueryHandler : IRequestHandler<GetTreatmentBySlug
     public async Task<Result<Treatment>> Handle(GetTreatmentBySlugQuery request, CancellationToken cancellationToken)
     {
         var treatment = await _repository.GetBySlugAsync(request.Slug, cancellationToken);
-        if (treatment is null)
+        if (treatment is null || (!request.IncludeUnpublished && !treatment.IsPublished))
         {
             return Result<Treatment>.Failure($"'{request.Slug}' adresine sahip tedavi sayfası bulunamadı.");
         }
@@ -123,7 +125,10 @@ public class CreateTreatmentCommandValidator : AbstractValidator<CreateTreatment
     public CreateTreatmentCommandValidator()
     {
         RuleFor(x => x.Title).NotEmpty().WithMessage("Tedavi başlığı zorunludur.");
-        RuleFor(x => x.Slug).NotEmpty().WithMessage("URL Slug alanı zorunludur.");
+        RuleFor(x => x.Slug)
+            .NotEmpty().WithMessage("URL Slug alanı zorunludur.")
+            .Must(slug => !ReservedSlugs.IsReserved(slug))
+            .WithMessage("Bu URL bağlantısı (slug) sistem sayfaları tarafından ayrılmıştır. Lütfen farklı bir URL giriniz.");
         RuleFor(x => x.CategorySlug).NotEmpty().WithMessage("Kategori bilgisi zorunludur.");
         RuleFor(x => x.Summary).NotEmpty().WithMessage("Özet açıklama zorunludur.");
         RuleFor(x => x.HtmlContent).NotEmpty().WithMessage("Tedavi içeriği zorunludur.");
@@ -159,8 +164,8 @@ public class CreateTreatmentCommandHandler : IRequestHandler<CreateTreatmentComm
             CategoryId = request.CategoryId,
             CategorySlug = normalizedCategorySlug,
             Summary = request.Summary.Trim(),
-            HtmlContent = request.HtmlContent,
-            CoverImageUrl = request.CoverImageUrl,
+            HtmlContent = request.HtmlContent.SanitizeMedicalHtml(),
+            CoverImageUrl = request.CoverImageUrl.ToNormalizedMediaPath(),
             DisplayOrder = request.DisplayOrder,
             IsPublished = request.IsPublished,
             Faqs = request.Faqs ?? new List<FaqItem>(),
@@ -207,7 +212,10 @@ public class UpdateTreatmentCommandValidator : AbstractValidator<UpdateTreatment
     {
         RuleFor(x => x.Id).NotEmpty().WithMessage("Tedavi ID zorunludur.");
         RuleFor(x => x.Title).NotEmpty().WithMessage("Tedavi başlığı zorunludur.");
-        RuleFor(x => x.Slug).NotEmpty().WithMessage("URL Slug alanı zorunludur.");
+        RuleFor(x => x.Slug)
+            .NotEmpty().WithMessage("URL Slug alanı zorunludur.")
+            .Must(slug => !ReservedSlugs.IsReserved(slug))
+            .WithMessage("Bu URL bağlantısı (slug) sistem sayfaları tarafından ayrılmıştır. Lütfen farklı bir URL giriniz.");
         RuleFor(x => x.CategorySlug).NotEmpty().WithMessage("Kategori bilgisi zorunludur.");
     }
 }
@@ -247,8 +255,8 @@ public class UpdateTreatmentCommandHandler : IRequestHandler<UpdateTreatmentComm
         existing.CategoryId = request.CategoryId;
         existing.CategorySlug = newCategorySlug;
         existing.Summary = request.Summary.Trim();
-        existing.HtmlContent = request.HtmlContent;
-        existing.CoverImageUrl = request.CoverImageUrl;
+        existing.HtmlContent = request.HtmlContent.SanitizeMedicalHtml();
+        existing.CoverImageUrl = request.CoverImageUrl.ToNormalizedMediaPath();
         existing.IsPublished = request.IsPublished;
         existing.Faqs = request.Faqs ?? new List<FaqItem>();
         existing.Seo = request.Seo ?? existing.Seo;
@@ -276,15 +284,18 @@ public record DeleteTreatmentCommand(string Id) : IRequest<Result>;
 public class DeleteTreatmentCommandHandler : IRequestHandler<DeleteTreatmentCommand, Result>
 {
     private readonly ITreatmentRepository _repository;
+    private readonly IBlogPostRepository _blogRepository;
     private readonly INextJsRevalidationService _revalidationService;
     private readonly IImageStorageService _imageStorageService;
 
     public DeleteTreatmentCommandHandler(
         ITreatmentRepository repository,
+        IBlogPostRepository blogRepository,
         INextJsRevalidationService revalidationService,
         IImageStorageService imageStorageService)
     {
         _repository = repository;
+        _blogRepository = blogRepository;
         _revalidationService = revalidationService;
         _imageStorageService = imageStorageService;
     }
@@ -304,7 +315,16 @@ public class DeleteTreatmentCommandHandler : IRequestHandler<DeleteTreatmentComm
             0,
             cancellationToken);
 
-        await _imageStorageService.DeleteNonCorporateImageIfAnyAsync(existing.CoverImageUrl, cancellationToken);
+        var mediaPath = existing.CoverImageUrl.ToNormalizedMediaPath();
+        if (!string.IsNullOrWhiteSpace(mediaPath))
+        {
+            var usedInTreatments = await _repository.IsCoverImageInUseAsync(mediaPath, existing.Id, cancellationToken);
+            var usedInBlogs = await _blogRepository.IsCoverImageInUseAsync(mediaPath, null, cancellationToken);
+            if (!usedInTreatments && !usedInBlogs)
+            {
+                await _imageStorageService.DeleteNonCorporateImageIfAnyAsync(mediaPath, cancellationToken);
+            }
+        }
 
         await _revalidationService.RevalidatePathsAsync(
             new[] { "/", $"/{existing.Slug}", $"/kategori/{existing.CategorySlug}" },
