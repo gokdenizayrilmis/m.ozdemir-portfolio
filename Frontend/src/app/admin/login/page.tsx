@@ -63,7 +63,7 @@ export default function AdminLoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="mustafaozdemir@yahoo.com"
+                placeholder="ornek@klinik.com"
                 className="w-full pl-10 pr-4 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition"
               />
             </div>
@@ -101,12 +101,6 @@ export default function AdminLoginPage() {
             )}
           </button>
         </form>
-
-        <div className="text-center pt-2">
-          <span className="text-[11px] text-slate-500">
-            Varsayılan Şifre: MustafaOzdemir2026!
-          </span>
-        </div>
       </div>
     </div>
   );

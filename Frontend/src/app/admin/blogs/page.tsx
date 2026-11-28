@@ -13,6 +13,7 @@ import AdminPublishToggle from '@/components/admin/AdminPublishToggle';
 import ConfirmDialog from '@/components/admin/ConfirmDialog';
 import { useAdminToast } from '@/components/admin/AdminToast';
 import { resolveMediaUrl } from '@/utils/cn';
+import { slugifyTurkish } from '@/utils/slug';
 import {
   Plus,
   Search,
@@ -70,7 +71,7 @@ export default function AdminBlogsPage() {
       htmlContent:
         '<h2>Makale Başlığı</h2>\n<p>Makale içeriği buraya gelecek...</p>',
       author: 'Prof. Dr. Mustafa Özdemir',
-      coverImageUrl: '/uploads/treatments/lazerle-leke-tedavisi.jpg',
+      coverImageUrl: '/uploads/corporate/doctor-treatment-showcase.jpg',
       isPublished: true,
       tags: ['Dermatoloji'],
       seo: {
@@ -104,7 +105,8 @@ export default function AdminBlogsPage() {
     e.preventDefault();
     setModalError(null);
 
-    if (!editingBlog?.title?.trim() || !editingBlog?.slug?.trim()) {
+    const cleanedSlug = slugifyTurkish(editingBlog?.slug || '', true);
+    if (!editingBlog?.title?.trim() || !cleanedSlug) {
       setModalError('Makale başlığı ve URL bağlantısı (slug) zorunludur.');
       return;
     }
@@ -114,10 +116,15 @@ export default function AdminBlogsPage() {
       return;
     }
 
+    const payload: Partial<BlogPost> = {
+      ...editingBlog,
+      slug: cleanedSlug,
+    };
+
     setSaving(true);
-    const res = editingBlog.id
-      ? await blogService.update(editingBlog.id, editingBlog)
-      : await blogService.create(editingBlog);
+    const res = payload.id
+      ? await blogService.update(payload.id, payload)
+      : await blogService.create(payload);
     setSaving(false);
 
     if (res.isSuccess) {

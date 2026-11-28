@@ -36,6 +36,76 @@ function escapeHtml(text: string): string {
     .replace(/>/g, '&gt;');
 }
 
+function sanitizeInlineNode(node: Node): string {
+  if (node.nodeType === Node.TEXT_NODE) {
+    return escapeHtml(node.textContent || '');
+  }
+
+  if (node.nodeType !== Node.ELEMENT_NODE) {
+    return '';
+  }
+
+  const el = node as HTMLElement;
+  const tag = el.tagName.toLowerCase();
+
+  if (
+    tag === 'script' ||
+    tag === 'style' ||
+    tag === 'iframe' ||
+    tag === 'object' ||
+    tag === 'embed'
+  ) {
+    return '';
+  }
+
+  if (tag === 'br') {
+    return '\n';
+  }
+
+  const inner = Array.from(el.childNodes).map(sanitizeInlineNode).join('');
+
+  if (tag === 'strong' || tag === 'b') {
+    return `<strong>${inner}</strong>`;
+  }
+  if (tag === 'em' || tag === 'i') {
+    return `<em>${inner}</em>`;
+  }
+  if (tag === 'u') {
+    return `<u>${inner}</u>`;
+  }
+  if (tag === 'a') {
+    const rawHref = (el.getAttribute('href') || '').trim();
+    const isSafeHref =
+      rawHref.startsWith('/') ||
+      rawHref.startsWith('#') ||
+      rawHref.startsWith('https://') ||
+      rawHref.startsWith('http://') ||
+      rawHref.startsWith('mailto:') ||
+      rawHref.startsWith('tel:');
+    const safeHref = isSafeHref ? rawHref.replace(/"/g, '&quot;') : '#';
+    const isExternal =
+      safeHref.startsWith('http://') || safeHref.startsWith('https://');
+    return isExternal
+      ? `<a href="${safeHref}" target="_blank" rel="noopener noreferrer">${inner}</a>`
+      : `<a href="${safeHref}">${inner}</a>`;
+  }
+
+  return inner;
+}
+
+function sanitizeInlineHtml(input: string): string {
+  if (!input) return '';
+  if (typeof window === 'undefined' || typeof DOMParser === 'undefined') {
+    return escapeHtml(input);
+  }
+  const doc = new DOMParser().parseFromString(input, 'text/html');
+  return Array.from(doc.body.childNodes).map(sanitizeInlineNode).join('');
+}
+
+function extractSafeInlineFromElement(el: Element): string {
+  return Array.from(el.childNodes).map(sanitizeInlineNode).join('').trim();
+}
+
 function parseHtmlToSections(html: string): ContentSection[] {
   const trimmed = (html || '').trim();
   if (!trimmed) {
@@ -85,13 +155,13 @@ function parseHtmlToSections(html: string): ContentSection[] {
       const headingText = (el.textContent || '').trim();
       ensureSection(tag === 'H3' ? 'h3' : 'h2', headingText);
     } else if (tag === 'P') {
-      const pText = (el.textContent || '').trim();
-      if (!pText) return;
+      const pHtml = extractSafeInlineFromElement(el);
+      if (!pHtml) return;
       if (!current) ensureSection('h2', '');
-      current!.body = current!.body ? `${current!.body}\n\n${pText}` : pText;
+      current!.body = current!.body ? `${current!.body}\n\n${pHtml}` : pHtml;
     } else if (tag === 'UL' || tag === 'OL') {
       const items = Array.from(el.querySelectorAll('li'))
-        .map((li) => (li.textContent || '').trim())
+        .map((li) => extractSafeInlineFromElement(li))
         .filter(Boolean);
       if (items.length === 0) return;
       if (!current) ensureSection('h2', '');
@@ -100,12 +170,12 @@ function parseHtmlToSections(html: string): ContentSection[] {
         ? `${current!.bullets}\n${joined}`
         : joined;
     } else {
-      const fallbackText = (el.textContent || '').trim();
-      if (!fallbackText) return;
+      const fallbackHtml = extractSafeInlineFromElement(el);
+      if (!fallbackHtml) return;
       if (!current) ensureSection('h2', '');
       current!.body = current!.body
-        ? `${current!.body}\n\n${fallbackText}`
-        : fallbackText;
+        ? `${current!.body}\n\n${fallbackHtml}`
+        : fallbackHtml;
     }
   });
 
@@ -140,7 +210,8 @@ function serializeSectionsToHtml(sections: ContentSection[]): string {
       .filter(Boolean);
 
     paragraphs.forEach((p) => {
-      parts.push(`<p>${escapeHtml(p).replace(/\n/g, '<br />')}</p>`);
+      const safeParagraph = sanitizeInlineHtml(p).replace(/\n/g, '<br />');
+      parts.push(`<p>${safeParagraph}</p>`);
     });
 
     const bulletLines = sec.bullets
@@ -150,7 +221,7 @@ function serializeSectionsToHtml(sections: ContentSection[]): string {
 
     if (bulletLines.length > 0) {
       const lis = bulletLines
-        .map((line) => `  <li>${escapeHtml(line)}</li>`)
+        .map((line) => `  <li>${sanitizeInlineHtml(line)}</li>`)
         .join('\n');
       parts.push(`<ul>\n${lis}\n</ul>`);
     }

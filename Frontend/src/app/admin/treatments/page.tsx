@@ -13,6 +13,7 @@ import AdminPublishToggle from '@/components/admin/AdminPublishToggle';
 import ConfirmDialog from '@/components/admin/ConfirmDialog';
 import { useAdminToast } from '@/components/admin/AdminToast';
 import { resolveMediaUrl } from '@/utils/cn';
+import { slugifyTurkish } from '@/utils/slug';
 import {
   Plus,
   Search,
@@ -85,7 +86,7 @@ export default function AdminTreatmentsPage() {
       summary: '',
       htmlContent:
         '<h2>Tedavi Hakkında</h2>\n<p>Tedavi detay açıklaması buraya gelecek...</p>',
-      coverImageUrl: '/uploads/treatments/lazerle-leke-tedavisi.jpg',
+      coverImageUrl: '/uploads/corporate/doctor-treatment-showcase.jpg',
       displayOrder: nextOrder,
       isPublished: true,
       faqs: [],
@@ -121,7 +122,8 @@ export default function AdminTreatmentsPage() {
     e.preventDefault();
     setModalError(null);
 
-    if (!editingTreatment?.title?.trim() || !editingTreatment?.slug?.trim()) {
+    const cleanedSlug = slugifyTurkish(editingTreatment?.slug || '', true);
+    if (!editingTreatment?.title?.trim() || !cleanedSlug) {
       setModalError('Tedavi başlığı ve URL bağlantısı (slug) zorunludur.');
       return;
     }
@@ -131,10 +133,15 @@ export default function AdminTreatmentsPage() {
       return;
     }
 
+    const payload: Partial<Treatment> = {
+      ...editingTreatment,
+      slug: cleanedSlug,
+    };
+
     setSaving(true);
-    const res = editingTreatment.id
-      ? await treatmentService.update(editingTreatment.id, editingTreatment)
-      : await treatmentService.create(editingTreatment);
+    const res = payload.id
+      ? await treatmentService.update(payload.id, payload)
+      : await treatmentService.create(payload);
     setSaving(false);
 
     if (res.isSuccess) {

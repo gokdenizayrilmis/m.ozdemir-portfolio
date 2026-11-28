@@ -1,5 +1,6 @@
 'use client';
 
+import { SITE_URL } from '@/constants/api-endpoints';
 import { SeoMetadata } from '@/types';
 import { Search, Globe } from 'lucide-react';
 
@@ -82,7 +83,7 @@ export default function SeoMetaBox({
       <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 sm:p-5 space-y-1.5">
         <div className="flex items-center gap-2 text-xs text-slate-500">
           <Globe className="w-3.5 h-3.5 text-slate-400" />
-          <span>https://drmustafaozdemir.com › {currentSlug}</span>
+          <span>{SITE_URL} › {currentSlug}</span>
         </div>
         <h4 className="text-lg font-medium text-[#1a0dab] hover:underline cursor-pointer line-clamp-1">
           {title || 'Sayfa Başlığı Buraya Gelecek | Prof. Dr. Mustafa Özdemir'}

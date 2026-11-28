@@ -30,6 +30,12 @@ export default function ImageUpload({
   const handleFileUpload = async (file: File) => {
     if (!file) return;
     setError(null);
+
+    if (file.size > 10 * 1024 * 1024) {
+      setError('Dosya boyutu en fazla 10MB olabilir.');
+      return;
+    }
+
     setUploading(true);
 
     try {
@@ -173,7 +179,7 @@ export default function ImageUpload({
               Görsel seçmek için tıklayın veya buraya sürükleyin
             </p>
             <p className="text-[11px] text-slate-400 mt-1">
-              PNG, JPG, WEBP veya GIF (Maks. 5MB)
+              PNG, JPG, WEBP, AVIF veya SVG (Maks. 10MB)
             </p>
           </div>
         )}

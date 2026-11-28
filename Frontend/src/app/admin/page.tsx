@@ -313,10 +313,24 @@ export default function AdminOverviewDashboard() {
     return filteredTableLeads.slice(start, start + pageSize);
   }, [filteredTableLeads, page, pageSize]);
 
-  // Hourly distribution computed dynamically from all filtered leads in the table section
+  // Hourly distribution: use full +03:00 server aggregation unless filtered by search/custom table range
   const hourlyStats = useMemo<HourlyClickStat[]>(() => {
+    if (
+      !debouncedSearch &&
+      tableRange === range &&
+      summary.hourlyDistribution &&
+      summary.hourlyDistribution.length === 24
+    ) {
+      return summary.hourlyDistribution;
+    }
     return buildFallbackHourlyDistribution(filteredTableLeads);
-  }, [filteredTableLeads]);
+  }, [
+    debouncedSearch,
+    tableRange,
+    range,
+    summary.hourlyDistribution,
+    filteredTableLeads,
+  ]);
 
   const {
     businessHoursClicks,

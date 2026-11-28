@@ -234,8 +234,16 @@ export default function TreatmentFormModal({
                       onSlugManualEdit();
                       onChange({
                         ...treatment,
-                        slug: slugifyTurkish(e.target.value),
+                        slug: slugifyTurkish(e.target.value, false),
                       });
+                    }}
+                    onBlur={() => {
+                      if (treatment.slug) {
+                        onChange({
+                          ...treatment,
+                          slug: slugifyTurkish(treatment.slug, true),
+                        });
+                      }
                     }}
                     placeholder="lazerle-leke-tedavisi"
                     className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20"

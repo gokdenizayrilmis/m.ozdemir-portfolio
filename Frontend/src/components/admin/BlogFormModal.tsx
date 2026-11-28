@@ -220,8 +220,16 @@ export default function BlogFormModal({
                       onSlugManualEdit();
                       onChange({
                         ...blog,
-                        slug: slugifyTurkish(e.target.value),
+                        slug: slugifyTurkish(e.target.value, false),
                       });
+                    }}
+                    onBlur={() => {
+                      if (blog.slug) {
+                        onChange({
+                          ...blog,
+                          slug: slugifyTurkish(blog.slug, true),
+                        });
+                      }
                     }}
                     placeholder="gunes-lekeleri-ve-melazma"
                     className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20"

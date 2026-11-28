@@ -437,6 +437,18 @@ function AdminSettingsContent() {
               </div>
             </div>
 
+            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 flex items-start gap-2.5 text-[11px] text-amber-900 leading-relaxed">
+              <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <div>
+                <strong>Çift Sayım Önleme Notu:</strong> Google Tag Manager (GTM)
+                kullanmıyorsanız yalnızca <strong>GA4 ID (G-...)</strong> alanını
+                doldurun. Eğer GA4 etiketini GTM konteynerinizin içine
+                kurduysanız, sayfa görüntülemelerinin iki kez sayılmaması için
+                yalnızca <strong>GTM ID (GTM-...)</strong> alanını doldurup GA4
+                kutusunu boş bırakın.
+              </div>
+            </div>
+
             <div>
               <label className="block font-semibold text-slate-700 mb-1">
                 T.C. Sağlık Bakanlığı Yasal Bilgilendirme Metni (Footer)
