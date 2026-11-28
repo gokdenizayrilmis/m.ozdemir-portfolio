@@ -25,7 +25,7 @@ const MAIN_BRANCHES = [
 
 export default function Header({ categories, treatments, settings }: HeaderProps) {
   const pathname = usePathname();
-  const isHomePage = pathname === '/';
+  const isHomePage = !pathname || pathname === '/';
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -397,9 +397,6 @@ export default function Header({ categories, treatments, settings }: HeaderProps
           </div>
         )}
       </header>
-
-      {/* Spacer for non-home pages so fixed navbar doesn't overlap content */}
-      {!isHomePage && <div className="h-20 lg:h-[84px]" />}
     </>
   );
 }

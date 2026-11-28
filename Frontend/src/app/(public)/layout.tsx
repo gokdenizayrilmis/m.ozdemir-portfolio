@@ -37,7 +37,7 @@ export default async function PublicLayout({
         treatments={treatments}
         settings={settings}
       />
-      <main className="flex-grow">{children}</main>
+      <main className="flex-grow pt-20 lg:pt-[84px]">{children}</main>
       <Footer categories={categories} settings={settings} />
       <StickyMobileBar phone={phone} whatsappNumber={whatsappNumber} />
     </MotionProvider>

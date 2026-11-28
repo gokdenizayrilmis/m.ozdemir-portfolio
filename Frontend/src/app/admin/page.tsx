@@ -395,9 +395,6 @@ export default function AdminOverviewDashboard() {
       {/* Header + Sliding Pill Date Range Picker & CSV Export */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-widest text-amber-600">
-            Google Ads &amp; Klinik Dönüşüm Kokpiti
-          </span>
           <h1 className="text-2xl sm:text-3xl font-heading font-bold tracking-tight text-slate-900 mt-1">
             Dönüşüm &amp; Hasta Trafik Raporu
           </h1>
