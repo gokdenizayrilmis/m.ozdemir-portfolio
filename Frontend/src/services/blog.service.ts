@@ -4,9 +4,10 @@ import { httpClient } from './http-client';
 
 export const blogService = {
   async getAll(tag?: string, onlyPublished: boolean = true): Promise<BlogPost[]> {
+    const isClient = typeof window !== 'undefined';
     const res = await httpClient.get<BlogPost[]>(
       API_ENDPOINTS.BLOGS.LIST(tag, onlyPublished),
-      { next: { revalidate: 3600 } }
+      isClient ? { cache: 'no-store' } : { next: { revalidate: 3600 } }
     );
     return res.isSuccess && res.data ? res.data : [];
   },

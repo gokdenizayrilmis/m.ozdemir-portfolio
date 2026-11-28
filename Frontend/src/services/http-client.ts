@@ -235,6 +235,21 @@ class HttpClient {
         };
       }
 
+      if (res.status >= 500) {
+        let serverErrorMsg = 'Sunucu tarafında geçici bir hata oluştu.';
+        try {
+          const errJson = (await res.json()) as Result<T>;
+          if (errJson?.message) serverErrorMsg = errJson.message;
+        } catch {
+          // Ignore non-JSON 5xx body
+        }
+        return {
+          isSuccess: false,
+          message: serverErrorMsg,
+          errors: ['ServerError'],
+        };
+      }
+
       const json = (await res.json()) as Result<T>;
       return json;
     } catch (error) {
@@ -246,7 +261,7 @@ class HttpClient {
       return {
         isSuccess: false,
         message,
-        errors: [err.message],
+        errors: ['NetworkError', err.message],
       };
     } finally {
       clearTimeout(timerId);

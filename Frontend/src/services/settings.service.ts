@@ -24,9 +24,10 @@ export const FALLBACK_SETTINGS: SiteSettings = {
 
 export const settingsService = {
   async getSettings(): Promise<SiteSettings | null> {
+    const isClient = typeof window !== 'undefined';
     const res = await httpClient.get<SiteSettings>(
       API_ENDPOINTS.SETTINGS.BASE,
-      { next: { revalidate: 3600 } }
+      isClient ? { cache: 'no-store' } : { next: { revalidate: 3600 } }
     );
     return res.isSuccess && res.data ? res.data : FALLBACK_SETTINGS;
   },

@@ -22,12 +22,20 @@ export function createWhatsAppUrl(
 export function resolveMediaUrl(url?: string, fallback: string = ''): string {
   const raw = (url || fallback || '').trim();
   if (!raw) return '';
-  if (raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('data:')) {
+  if (raw.startsWith('data:')) {
     return raw;
   }
-  if (raw.startsWith('/uploads/')) {
-    return `${BACKEND_ORIGIN}${raw}`;
+
+  // Normalize any relative or previously saved absolute /uploads/... URL to the active BACKEND_ORIGIN
+  const uploadsIndex = raw.toLowerCase().indexOf('/uploads/');
+  if (uploadsIndex >= 0) {
+    const relativeUploadsPath = raw.slice(uploadsIndex);
+    return `${BACKEND_ORIGIN}${relativeUploadsPath}`;
   }
+
+  if (raw.startsWith('http://') || raw.startsWith('https://')) {
+    return raw;
+  }
+
   return raw;
 }
-

@@ -77,9 +77,10 @@ export const categoryService = {
     const res = await httpClient.get<Category[]>(API_ENDPOINTS.CATEGORIES.BASE, {
       next: { revalidate: 3600 },
     });
-    return res.isSuccess && res.data && res.data.length > 0
-      ? res.data
-      : FALLBACK_CATEGORIES;
+    if (res.isSuccess && Array.isArray(res.data)) {
+      return res.data.length > 0 ? res.data : FALLBACK_CATEGORIES;
+    }
+    return FALLBACK_CATEGORIES;
   },
 
   async getBySlug(slug: string): Promise<Category | null> {
@@ -90,7 +91,16 @@ export const categoryService = {
     if (res.isSuccess && res.data) {
       return res.data;
     }
-    return FALLBACK_CATEGORIES.find((c) => c.slug === slug) || null;
+
+    const isBackendOffline =
+      res.errors?.includes('NetworkError') ||
+      res.errors?.includes('ServerError');
+
+    if (isBackendOffline) {
+      return FALLBACK_CATEGORIES.find((c) => c.slug === slug) || null;
+    }
+
+    return null;
   },
 };
 

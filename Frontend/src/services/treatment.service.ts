@@ -94,19 +94,30 @@ export const treatmentService = {
     categorySlug?: string,
     onlyPublished: boolean = true
   ): Promise<Treatment[]> {
+    const isClient = typeof window !== 'undefined';
     const res = await httpClient.get<Treatment[]>(
       API_ENDPOINTS.TREATMENTS.LIST(categorySlug, onlyPublished),
-      { next: { revalidate: 3600 } }
+      isClient ? { cache: 'no-store' } : { next: { revalidate: 3600 } }
     );
 
-    if (res.isSuccess && res.data && res.data.length > 0) {
+    if (res.isSuccess && Array.isArray(res.data)) {
       return res.data;
     }
 
-    if (categorySlug) {
-      return FALLBACK_TREATMENTS.filter((t) => t.categorySlug === categorySlug);
+    const isBackendOffline =
+      res.errors?.includes('NetworkError') ||
+      res.errors?.includes('ServerError');
+
+    if (isBackendOffline) {
+      if (categorySlug) {
+        return FALLBACK_TREATMENTS.filter(
+          (t) => t.categorySlug === categorySlug
+        );
+      }
+      return FALLBACK_TREATMENTS;
     }
-    return FALLBACK_TREATMENTS;
+
+    return [];
   },
 
   async getBySlug(slug: string): Promise<Treatment | null> {
@@ -119,7 +130,15 @@ export const treatmentService = {
       return res.data;
     }
 
-    return FALLBACK_TREATMENTS.find((t) => t.slug === slug) || null;
+    const isBackendOffline =
+      res.errors?.includes('NetworkError') ||
+      res.errors?.includes('ServerError');
+
+    if (isBackendOffline) {
+      return FALLBACK_TREATMENTS.find((t) => t.slug === slug) || null;
+    }
+
+    return null;
   },
 
   async create(treatment: Partial<Treatment>): Promise<Result<Treatment>> {

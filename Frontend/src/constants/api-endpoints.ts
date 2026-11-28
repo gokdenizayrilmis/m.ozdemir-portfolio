@@ -3,6 +3,10 @@ export const API_BASE_URL =
 
 export const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '');
 
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://drmustafaozdemir.com'
+).replace(/\/$/, '');
+
 export const API_ENDPOINTS = {
   AUTH: {
     LOGIN: '/auth/login',

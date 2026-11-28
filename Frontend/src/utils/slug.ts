@@ -13,14 +13,21 @@ const TURKISH_CHAR_MAP: Record<string, string> = {
   Ç: 'c',
 };
 
-export function slugifyTurkish(input: string): string {
-  return input
+export function slugifyTurkish(
+  input: string,
+  trimEdges: boolean = true
+): string {
+  const base = input
     .split('')
     .map((ch) => TURKISH_CHAR_MAP[ch] ?? ch)
     .join('')
-    .toLowerCase()
-    .trim()
+    .toLowerCase();
+
+  const normalized = (trimEdges ? base.trim() : base.trimStart())
     .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/[\s_-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+    .replace(/[\s_-]+/g, '-');
+
+  return trimEdges
+    ? normalized.replace(/^-+|-+$/g, '')
+    : normalized.replace(/^-+/g, '');
 }

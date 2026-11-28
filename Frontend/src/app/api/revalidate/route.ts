@@ -24,6 +24,9 @@ export async function POST(request: NextRequest) {
     }
 
     for (const path of paths) {
+      if (path === '/') {
+        revalidatePath('/', 'layout');
+      }
       revalidatePath(path);
     }
 
