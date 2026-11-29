@@ -3,7 +3,12 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { m } from 'motion/react';
-import { BlogPost, SeoMetadata } from '@/types';
+import {
+  BlogPost,
+  BlogPostTranslation,
+  SeoMetadata,
+  SupportedTranslationLocale,
+} from '@/types';
 import SeoMetaBox from '@/components/admin/SeoMetaBox';
 import ImageUpload from '@/components/admin/ImageUpload';
 import SectionContentEditor from '@/components/admin/SectionContentEditor';
@@ -30,6 +35,29 @@ const SUGGESTED_TAGS = [
 ];
 
 type BlogModalTab = 'content' | 'seo';
+type AdminBlogLang = 'tr' | SupportedTranslationLocale;
+
+const ADMIN_BLOG_LANGS: Array<{ id: AdminBlogLang; label: string }> = [
+  { id: 'tr', label: 'Türkçe (Varsayılan)' },
+  { id: 'en', label: 'English' },
+  { id: 'ar', label: 'العربية (RTL)' },
+];
+
+function createEmptyBlogTranslation(): BlogPostTranslation {
+  return {
+    title: '',
+    summary: '',
+    htmlContent: '',
+    tags: [],
+    seo: {
+      metaTitle: '',
+      metaDescription: '',
+      focusKeywords: [],
+      noIndex: false,
+      schemaType: 'MedicalScholarlyArticle',
+    },
+  };
+}
 
 interface BlogFormModalProps {
   blog: Partial<BlogPost>;
@@ -53,9 +81,57 @@ export default function BlogFormModal({
   onSubmit,
 }: BlogFormModalProps) {
   const [modalTab, setModalTab] = useState<BlogModalTab>('content');
+  const [activeLang, setActiveLang] = useState<AdminBlogLang>('tr');
   const [tagInput, setTagInput] = useState('');
 
-  const currentTags = blog.tags || [];
+  const isTranslationMode = activeLang !== 'tr';
+  const activeTranslation: BlogPostTranslation = isTranslationMode
+    ? blog.translations?.[activeLang] ?? createEmptyBlogTranslation()
+    : createEmptyBlogTranslation();
+
+  const updateTranslation = (patch: Partial<BlogPostTranslation>) => {
+    if (activeLang === 'tr') return;
+    const currentMap = blog.translations ?? {};
+    const current = currentMap[activeLang] ?? createEmptyBlogTranslation();
+    onChange({
+      ...blog,
+      translations: {
+        ...currentMap,
+        [activeLang]: {
+          ...current,
+          ...patch,
+        },
+      },
+    });
+  };
+
+  const activeTitle = isTranslationMode
+    ? activeTranslation.title
+    : blog.title || '';
+  const activeSummary = isTranslationMode
+    ? activeTranslation.summary
+    : blog.summary || '';
+  const activeHtml = isTranslationMode
+    ? activeTranslation.htmlContent
+    : blog.htmlContent || '';
+  const currentTags = isTranslationMode
+    ? activeTranslation.tags || []
+    : blog.tags || [];
+  const activeSeo: SeoMetadata = isTranslationMode
+    ? activeTranslation.seo || {
+        metaTitle: '',
+        metaDescription: '',
+        focusKeywords: [],
+        noIndex: false,
+        schemaType: 'MedicalScholarlyArticle',
+      }
+    : blog.seo || {
+        metaTitle: '',
+        metaDescription: '',
+        focusKeywords: [],
+        noIndex: false,
+        schemaType: 'MedicalScholarlyArticle',
+      };
 
   const addTag = (raw: string) => {
     const cleaned = raw.trim().replace(/^#+/, '').trim();
@@ -64,16 +140,26 @@ export default function BlogFormModal({
       (t) => t.trim().toLowerCase() === cleaned.toLowerCase()
     );
     if (!exists) {
-      onChange({ ...blog, tags: [...currentTags, cleaned] });
+      const updatedTags = [...currentTags, cleaned];
+      if (isTranslationMode) {
+        updateTranslation({ tags: updatedTags });
+      } else {
+        onChange({ ...blog, tags: updatedTags });
+      }
     }
     setTagInput('');
   };
 
   const removeTag = (tagToRemove: string) => {
-    onChange({
-      ...blog,
-      tags: currentTags.filter((t) => t !== tagToRemove),
-    });
+    const updatedTags = currentTags.filter((t) => t !== tagToRemove);
+    if (isTranslationMode) {
+      updateTranslation({ tags: updatedTags });
+    } else {
+      onChange({
+        ...blog,
+        tags: updatedTags,
+      });
+    }
   };
 
   useEffect(() => {
@@ -203,6 +289,43 @@ export default function BlogFormModal({
               );
             })}
           </div>
+
+          {/* Language Switcher Bar (TR | EN | AR) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div className="inline-flex items-center gap-1 bg-amber-50/70 border border-amber-200/80 p-1 rounded-xl text-xs">
+              {ADMIN_BLOG_LANGS.map((lang) => {
+                const isSelected = activeLang === lang.id;
+                const hasContent =
+                  lang.id === 'tr'
+                    ? Boolean(blog.title?.trim())
+                    : Boolean(blog.translations?.[lang.id]?.title?.trim());
+                return (
+                  <button
+                    key={lang.id}
+                    type="button"
+                    onClick={() => setActiveLang(lang.id)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg font-semibold transition ${
+                      isSelected
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'text-slate-700 hover:bg-white'
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        hasContent ? 'bg-emerald-500' : 'bg-slate-300'
+                      }`}
+                    />
+                    <span>{lang.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {isTranslationMode && (
+              <span className="text-[11px] text-amber-800 font-medium">
+                Boş bırakılan alanlarda Türkçe varsayılan içerik gösterilir.
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Scrollable Body */}
@@ -219,30 +342,44 @@ export default function BlogFormModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Makale Başlığı <span className="text-rose-500">*</span>
+                    Makale Başlığı ({activeLang.toUpperCase()}){' '}
+                    {!isTranslationMode && (
+                      <span className="text-rose-500">*</span>
+                    )}
                   </label>
                   <input
                     type="text"
-                    required
-                    value={blog.title || ''}
+                    required={!isTranslationMode}
+                    dir={activeLang === 'ar' ? 'rtl' : 'ltr'}
+                    value={activeTitle}
                     onChange={(e) => {
                       const nextTitle = e.target.value;
-                      onChange({
-                        ...blog,
-                        title: nextTitle,
-                        slug: slugManuallyEdited
-                          ? blog.slug
-                          : slugifyTurkish(nextTitle),
-                      });
+                      if (isTranslationMode) {
+                        updateTranslation({ title: nextTitle });
+                      } else {
+                        onChange({
+                          ...blog,
+                          title: nextTitle,
+                          slug: slugManuallyEdited
+                            ? blog.slug
+                            : slugifyTurkish(nextTitle),
+                        });
+                      }
                     }}
-                    placeholder="Örn: Güneş Lekeleri ve Melazmadan Korunma"
+                    placeholder={
+                      activeLang === 'en'
+                        ? 'e.g. Sunspots and Melasma Prevention'
+                        : activeLang === 'ar'
+                          ? 'مثال: الوقاية من تصبغات الشمس والكلف'
+                          : 'Örn: Güneş Lekeleri ve Melazmadan Korunma'
+                    }
                     className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                   />
                 </div>
 
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    URL Bağlantısı (Slug){' '}
+                    URL Bağlantısı (Slug — Ortak){' '}
                     <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -418,50 +555,70 @@ export default function BlogFormModal({
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Kısa Özet <span className="text-rose-500">*</span>
+                  Kısa Özet ({activeLang.toUpperCase()}){' '}
+                  {!isTranslationMode && (
+                    <span className="text-rose-500">*</span>
+                  )}
                 </label>
                 <textarea
                   rows={2}
-                  required
-                  value={blog.summary || ''}
-                  onChange={(e) =>
-                    onChange({
-                      ...blog,
-                      summary: e.target.value,
-                    })
+                  required={!isTranslationMode}
+                  dir={activeLang === 'ar' ? 'rtl' : 'ltr'}
+                  value={activeSummary}
+                  onChange={(e) => {
+                    if (isTranslationMode) {
+                      updateTranslation({ summary: e.target.value });
+                    } else {
+                      onChange({
+                        ...blog,
+                        summary: e.target.value,
+                      });
+                    }
+                  }}
+                  placeholder={
+                    isTranslationMode
+                      ? `${activeLang.toUpperCase()} kısa özet...`
+                      : 'Makale kartlarında gösterilecek kısa özet...'
                   }
-                  placeholder="Makale kartlarında gösterilecek kısa özet..."
                   className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 resize-none"
                 />
               </div>
 
               <SectionContentEditor
-                label="Makale İçeriği"
-                value={blog.htmlContent || ''}
-                onChange={(html) =>
-                  onChange({
-                    ...blog,
-                    htmlContent: html,
-                  })
-                }
+                key={`blog-editor-${activeLang}`}
+                label={`Makale İçeriği (${activeLang.toUpperCase()})`}
+                value={activeHtml}
+                onChange={(html) => {
+                  if (isTranslationMode) {
+                    updateTranslation({ htmlContent: html });
+                  } else {
+                    onChange({
+                      ...blog,
+                      htmlContent: html,
+                    });
+                  }
+                }}
               />
             </div>
           )}
 
           {modalTab === 'seo' && (
             <SeoMetaBox
-              seo={
-                blog.seo || {
-                  metaTitle: '',
-                  metaDescription: '',
-                  focusKeywords: [],
-                  noIndex: false,
-                  schemaType: 'MedicalScholarlyArticle',
-                }
+              key={`blog-seo-${activeLang}`}
+              seo={activeSeo}
+              slug={
+                isTranslationMode
+                  ? `${activeLang}/blog/${blog.slug || ''}`
+                  : `blog/${blog.slug || ''}`
               }
-              slug={`blog/${blog.slug || ''}`}
-              defaultTitle={blog.title || ''}
-              onChange={(seo: SeoMetadata) => onChange({ ...blog, seo })}
+              defaultTitle={activeTitle || blog.title || ''}
+              onChange={(seo: SeoMetadata) => {
+                if (isTranslationMode) {
+                  updateTranslation({ seo });
+                } else {
+                  onChange({ ...blog, seo });
+                }
+              }}
             />
           )}
         </div>
@@ -470,8 +627,8 @@ export default function BlogFormModal({
         <div className="px-6 py-4 bg-white border-t border-slate-200/80 shrink-0 flex flex-wrap items-center justify-between gap-3">
           <div className="text-[11px] text-slate-500 font-medium tabular-nums flex items-center gap-2">
             <span>
-              SEO Başlığı: {(blog.seo?.metaTitle || blog.title || '').length}/60
-              karakter
+              [{activeLang.toUpperCase()}] SEO Başlığı:{' '}
+              {(activeSeo.metaTitle || activeTitle).length}/60 karakter
             </span>
             <span>•</span>
             <span>{currentTags.length} Etiket</span>

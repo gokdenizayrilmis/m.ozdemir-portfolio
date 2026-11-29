@@ -3,7 +3,14 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { m } from 'motion/react';
-import { Category, FaqItem, SeoMetadata, Treatment } from '@/types';
+import {
+  Category,
+  FaqItem,
+  SeoMetadata,
+  SupportedTranslationLocale,
+  Treatment,
+  TreatmentTranslation,
+} from '@/types';
 import SeoMetaBox from '@/components/admin/SeoMetaBox';
 import FaqListEditor from '@/components/admin/FaqListEditor';
 import ImageUpload from '@/components/admin/ImageUpload';
@@ -21,6 +28,35 @@ import {
 } from 'lucide-react';
 
 type ModalTab = 'content' | 'faqs' | 'seo';
+type AdminContentLang = 'tr' | SupportedTranslationLocale;
+
+const ADMIN_LANG_OPTIONS: Array<{
+  id: AdminContentLang;
+  label: string;
+  shortLabel: string;
+}> = [
+  { id: 'tr', label: 'Türkçe (Varsayılan)', shortLabel: 'TR' },
+  { id: 'en', label: 'English', shortLabel: 'EN' },
+  { id: 'ar', label: 'العربية (RTL)', shortLabel: 'AR' },
+];
+
+function createEmptyTreatmentTranslation(
+  fallbackMetaTitle = ''
+): TreatmentTranslation {
+  return {
+    title: '',
+    summary: '',
+    htmlContent: '',
+    faqs: [],
+    seo: {
+      metaTitle: fallbackMetaTitle,
+      metaDescription: '',
+      focusKeywords: [],
+      noIndex: false,
+      schemaType: 'MedicalWebPage',
+    },
+  };
+}
 
 interface TreatmentFormModalProps {
   treatment: Partial<Treatment>;
@@ -48,7 +84,57 @@ export default function TreatmentFormModal({
   onSubmit,
 }: TreatmentFormModalProps) {
   const [modalTab, setModalTab] = useState<ModalTab>('content');
+  const [activeLang, setActiveLang] = useState<AdminContentLang>('tr');
   const [orderWarning, setOrderWarning] = useState<string | null>(null);
+
+  const isTranslationMode = activeLang !== 'tr';
+  const activeTranslation: TreatmentTranslation = isTranslationMode
+    ? treatment.translations?.[activeLang] ?? createEmptyTreatmentTranslation()
+    : createEmptyTreatmentTranslation();
+
+  const updateTranslation = (patch: Partial<TreatmentTranslation>) => {
+    if (activeLang === 'tr') return;
+    const currentMap = treatment.translations ?? {};
+    const current = currentMap[activeLang] ?? createEmptyTreatmentTranslation();
+    onChange({
+      ...treatment,
+      translations: {
+        ...currentMap,
+        [activeLang]: {
+          ...current,
+          ...patch,
+        },
+      },
+    });
+  };
+
+  const activeTitle = isTranslationMode
+    ? activeTranslation.title
+    : treatment.title || '';
+  const activeSummary = isTranslationMode
+    ? activeTranslation.summary
+    : treatment.summary || '';
+  const activeHtml = isTranslationMode
+    ? activeTranslation.htmlContent
+    : treatment.htmlContent || '';
+  const activeFaqs = isTranslationMode
+    ? activeTranslation.faqs || []
+    : treatment.faqs || [];
+  const activeSeo: SeoMetadata = isTranslationMode
+    ? activeTranslation.seo || {
+        metaTitle: '',
+        metaDescription: '',
+        focusKeywords: [],
+        noIndex: false,
+        schemaType: 'MedicalWebPage',
+      }
+    : treatment.seo || {
+        metaTitle: '',
+        metaDescription: '',
+        focusKeywords: [],
+        noIndex: false,
+        schemaType: 'MedicalWebPage',
+      };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -144,7 +230,7 @@ export default function TreatmentFormModal({
                 },
                 {
                   id: 'faqs',
-                  label: `SSS (${treatment.faqs?.length || 0})`,
+                  label: `SSS (${activeFaqs.length})`,
                   icon: HelpCircle,
                 },
                 {
@@ -184,6 +270,43 @@ export default function TreatmentFormModal({
               );
             })}
           </div>
+
+          {/* Language Switcher Bar (TR | EN | AR) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div className="inline-flex items-center gap-1 bg-amber-50/70 border border-amber-200/80 p-1 rounded-xl text-xs">
+              {ADMIN_LANG_OPTIONS.map((lang) => {
+                const isSelected = activeLang === lang.id;
+                const hasContent =
+                  lang.id === 'tr'
+                    ? Boolean(treatment.title?.trim())
+                    : Boolean(treatment.translations?.[lang.id]?.title?.trim());
+                return (
+                  <button
+                    key={lang.id}
+                    type="button"
+                    onClick={() => setActiveLang(lang.id)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg font-semibold transition ${
+                      isSelected
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'text-slate-700 hover:bg-white'
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        hasContent ? 'bg-emerald-500' : 'bg-slate-300'
+                      }`}
+                    />
+                    <span>{lang.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {isTranslationMode && (
+              <span className="text-[11px] text-amber-800 font-medium">
+                Boş bırakılan alanlarda Türkçe varsayılan içerik gösterilir.
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Scrollable Body */}
@@ -200,30 +323,44 @@ export default function TreatmentFormModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Tedavi Başlığı <span className="text-rose-500">*</span>
+                    Tedavi Başlığı ({activeLang.toUpperCase()}){' '}
+                    {!isTranslationMode && (
+                      <span className="text-rose-500">*</span>
+                    )}
                   </label>
                   <input
                     type="text"
-                    required
-                    value={treatment.title || ''}
+                    required={!isTranslationMode}
+                    dir={activeLang === 'ar' ? 'rtl' : 'ltr'}
+                    value={activeTitle}
                     onChange={(e) => {
                       const nextTitle = e.target.value;
-                      onChange({
-                        ...treatment,
-                        title: nextTitle,
-                        slug: slugManuallyEdited
-                          ? treatment.slug
-                          : slugifyTurkish(nextTitle),
-                      });
+                      if (isTranslationMode) {
+                        updateTranslation({ title: nextTitle });
+                      } else {
+                        onChange({
+                          ...treatment,
+                          title: nextTitle,
+                          slug: slugManuallyEdited
+                            ? treatment.slug
+                            : slugifyTurkish(nextTitle),
+                        });
+                      }
                     }}
-                    placeholder="Örn: Lazerle Leke Tedavisi"
+                    placeholder={
+                      activeLang === 'en'
+                        ? 'e.g. Laser Pigmentation Treatment'
+                        : activeLang === 'ar'
+                          ? 'مثال: علاج التصبغات بالليزر'
+                          : 'Örn: Lazerle Leke Tedavisi'
+                    }
                     className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                   />
                 </div>
 
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    URL Bağlantısı (Slug){' '}
+                    URL Bağlantısı (Slug — Ortak){' '}
                     <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -383,57 +520,84 @@ export default function TreatmentFormModal({
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Kısa Özet <span className="text-rose-500">*</span>
+                  Kısa Özet ({activeLang.toUpperCase()}){' '}
+                  {!isTranslationMode && (
+                    <span className="text-rose-500">*</span>
+                  )}
                 </label>
                 <textarea
                   rows={2}
-                  required
-                  value={treatment.summary || ''}
-                  onChange={(e) =>
-                    onChange({
-                      ...treatment,
-                      summary: e.target.value,
-                    })
+                  required={!isTranslationMode}
+                  dir={activeLang === 'ar' ? 'rtl' : 'ltr'}
+                  value={activeSummary}
+                  onChange={(e) => {
+                    if (isTranslationMode) {
+                      updateTranslation({ summary: e.target.value });
+                    } else {
+                      onChange({
+                        ...treatment,
+                        summary: e.target.value,
+                      });
+                    }
+                  }}
+                  placeholder={
+                    isTranslationMode
+                      ? `${activeLang.toUpperCase()} özet açıklama...`
+                      : 'Sayfa başlığının hemen altında gösterilecek 1-2 cümlelik özet bilgi...'
                   }
-                  placeholder="Sayfa başlığının hemen altında gösterilecek 1-2 cümlelik özet bilgi..."
                   className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 resize-none"
                 />
               </div>
 
               <SectionContentEditor
-                label="Tedavi Detay İçeriği"
-                value={treatment.htmlContent || ''}
-                onChange={(html) =>
-                  onChange({
-                    ...treatment,
-                    htmlContent: html,
-                  })
-                }
+                key={`treatment-editor-${activeLang}`}
+                label={`Tedavi Detay İçeriği (${activeLang.toUpperCase()})`}
+                value={activeHtml}
+                onChange={(html) => {
+                  if (isTranslationMode) {
+                    updateTranslation({ htmlContent: html });
+                  } else {
+                    onChange({
+                      ...treatment,
+                      htmlContent: html,
+                    });
+                  }
+                }}
               />
             </div>
           )}
 
           {modalTab === 'faqs' && (
             <FaqListEditor
-              faqs={treatment.faqs || []}
-              onChange={(faqs: FaqItem[]) => onChange({ ...treatment, faqs })}
+              key={`treatment-faqs-${activeLang}`}
+              faqs={activeFaqs}
+              onChange={(faqs: FaqItem[]) => {
+                if (isTranslationMode) {
+                  updateTranslation({ faqs });
+                } else {
+                  onChange({ ...treatment, faqs });
+                }
+              }}
             />
           )}
 
           {modalTab === 'seo' && (
             <SeoMetaBox
-              seo={
-                treatment.seo || {
-                  metaTitle: '',
-                  metaDescription: '',
-                  focusKeywords: [],
-                  noIndex: false,
-                  schemaType: 'MedicalWebPage',
-                }
+              key={`treatment-seo-${activeLang}`}
+              seo={activeSeo}
+              slug={
+                isTranslationMode
+                  ? `${activeLang}/${treatment.slug || ''}`
+                  : treatment.slug || ''
               }
-              slug={treatment.slug || ''}
-              defaultTitle={treatment.title || ''}
-              onChange={(seo: SeoMetadata) => onChange({ ...treatment, seo })}
+              defaultTitle={activeTitle || treatment.title || ''}
+              onChange={(seo: SeoMetadata) => {
+                if (isTranslationMode) {
+                  updateTranslation({ seo });
+                } else {
+                  onChange({ ...treatment, seo });
+                }
+              }}
             />
           )}
         </div>
@@ -441,9 +605,8 @@ export default function TreatmentFormModal({
         {/* Sticky Footer */}
         <div className="px-6 py-4 bg-white border-t border-slate-200/80 shrink-0 flex flex-wrap items-center justify-between gap-3">
           <div className="text-[11px] text-slate-500 font-medium tabular-nums">
-            {treatment.faqs?.length || 0} SSS Sorusu • SEO Başlığı:{' '}
-            {(treatment.seo?.metaTitle || treatment.title || '').length}
-            /60 karakter
+            [{activeLang.toUpperCase()}] {activeFaqs.length} SSS Sorusu • SEO
+            Başlığı: {(activeSeo.metaTitle || activeTitle).length}/60 karakter
           </div>
 
           <div className="flex items-center gap-3">
