@@ -10,6 +10,7 @@ interface ImageLightboxModalProps {
   subtitle: string;
   imageUrl: string;
   triggerAriaLabel: string;
+  closeAriaLabel?: string;
   triggerClassName?: string;
   titleClassName?: string;
   footerLabel?: string;
@@ -22,6 +23,7 @@ export default function ImageLightboxModal({
   subtitle,
   imageUrl,
   triggerAriaLabel,
+  closeAriaLabel = 'Görseli Kapat',
   triggerClassName = '',
   titleClassName = 'text-sm font-serif font-bold',
   footerLabel,
@@ -113,7 +115,7 @@ export default function ImageLightboxModal({
                     <button
                       type="button"
                       onClick={() => setIsOpen(false)}
-                      aria-label="Görseli Kapat"
+                      aria-label={closeAriaLabel}
                       className="p-1.5 rounded-lg text-peach-100 hover:text-white hover:bg-espresso-800 transition"
                     >
                       <X className="w-5 h-5" />

@@ -10,56 +10,21 @@ import {
   Sparkles,
   UserCheck,
 } from 'lucide-react';
+import { DEFAULT_LOCALE, getDictionary, type Locale } from '@/i18n';
 
 interface ClinicHighlightsSectionProps {
   settings: SiteSettings | null;
+  locale?: Locale;
 }
 
-const LEFT_FEATURES = [
-  {
-    title: 'Dermatoskopik Değerlendirme',
-    description:
-      'Deri hastalıkları ve ben taramalarında yüksek çözünürlüklü dermatoskopik analiz ile erken ve doğru teşhis.',
-    icon: Eye,
-  },
-  {
-    title: 'Kişiye Özel Tedavi Protokolü',
-    description:
-      'Her hastanın cilt yapısı, lezyon tipi ve klinik geçmişine özel olarak kurgulanan bilimsel tedavi planlaması.',
-    icon: FilePenLine,
-  },
-  {
-    title: 'Birebir Uzman Hekim Takibi',
-    description:
-      'Tüm muayene, tanı ve uygulama süreçlerinde Prof. Dr. Mustafa Özdemir tarafından doğrudan klinik değerlendirme.',
-    icon: UserCheck,
-  },
-];
-
-const RIGHT_FEATURES = [
-  {
-    title: 'Yeni Nesil Lazer Teknolojileri',
-    description:
-      'Leke, dövme silme, damar ve skar tedavilerinde çevre dokuya zarar vermeyen FDA onaylı lazer sistemleri.',
-    icon: Sparkles,
-  },
-  {
-    title: 'Akademik & Kanıta Dayalı Yaklaşım',
-    description:
-      'Ulusal ve uluslararası dermatoloji kılavuzlarının önerdiği güncel ve güvenilir tıp uygulamaları.',
-    icon: BookOpenCheck,
-  },
-  {
-    title: 'Uluslararası Akreditasyon',
-    description:
-      'T.C. Sağlık Bakanlığı ve Health Türkiye onaylı standartlarda steril, konforlu ve mahremiyete saygılı klinik hizmeti.',
-    icon: ShieldCheck,
-  },
-];
+const LEFT_ICONS = [Eye, FilePenLine, UserCheck];
+const RIGHT_ICONS = [Sparkles, BookOpenCheck, ShieldCheck];
 
 export default function ClinicHighlightsSection({
   settings,
+  locale = DEFAULT_LOCALE,
 }: ClinicHighlightsSectionProps) {
+  const dict = getDictionary(locale);
   const doctorName = 'Prof. Dr. Mustafa Özdemir';
   const whatsappNumber = settings?.whatsAppNumber || '905522656436';
   const phoneNumber = settings?.phoneNumbers?.[0] || '+905522656436';
@@ -72,45 +37,40 @@ export default function ClinicHighlightsSection({
       <FadeIn className="text-center max-w-4xl mx-auto space-y-3.5">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-peach-50 border border-peach-200 text-espresso-800 text-xs font-bold shadow-sm">
           <Award className="w-3.5 h-3.5 text-bronze-700 shrink-0" />
-          <span>Klinik &amp; Akademik Dermatoloji</span>
+          <span>{dict.clinicHighlights.badge}</span>
         </div>
 
         <h2 className="text-2xl sm:text-3xl lg:text-4xl font-sans font-extrabold tracking-tight text-espresso-900 leading-tight">
-          Kanıta Dayalı Tıp ve İleri Teknoloji: {doctorName}
+          {dict.clinicHighlights.titlePrefix} {doctorName}
         </h2>
 
-        {/* Decorative Gold Divider Line + Dash */}
         <div className="flex items-center justify-center gap-1.5">
           <span className="w-8 h-0.5 bg-[#B8924A] rounded-full" />
           <span className="w-2 h-0.5 bg-[#B8924A]/60 rounded-full" />
         </div>
 
         <p className="text-xs sm:text-sm md:text-[15px] text-espresso-800/75 leading-relaxed max-w-3xl mx-auto pt-0.5">
-          Prof. Dr. Mustafa Özdemir Kliniği; 30 yılı aşkın akademik birikim ve
-          ileri teknoloji lazer donanımıyla, klinik ve estetik dermatoloji
-          alanında uluslararası kılavuzlara uygun, güvenilir ve kişiye özel
-          tedavi protokolleri sunmaktadır.
+          {dict.clinicHighlights.subtitle}
         </p>
       </FadeIn>
 
       {/* 2. 3-Column Feature & Center Portrait Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center max-w-6xl mx-auto">
-        {/* Left Column: Tanı & Planlama (Right-Aligned on Desktop) */}
+        {/* Left Column: Tanı & Planlama */}
         <div className="lg:col-span-4 relative space-y-8 sm:space-y-10">
-          {/* Vertical Connecting Line on Desktop */}
           <div
             aria-hidden="true"
-            className="hidden lg:block absolute right-7 top-8 bottom-8 w-px bg-[#B8924A]/30"
+            className="hidden lg:block absolute end-7 top-8 bottom-8 w-px bg-[#B8924A]/30"
           />
 
-          {LEFT_FEATURES.map((item) => {
-            const Icon = item.icon;
+          {dict.clinicHighlights.leftFeatures.map((item, idx) => {
+            const Icon = LEFT_ICONS[idx] ?? Eye;
             return (
               <div
                 key={item.title}
                 className="group relative flex flex-row-reverse lg:flex-row items-center justify-end gap-4 sm:gap-5"
               >
-                <div className="flex-1 text-left lg:text-right space-y-1.5">
+                <div className="flex-1 text-start lg:text-end space-y-1.5">
                   <h3 className="text-base sm:text-lg font-bold text-espresso-900 group-hover:text-[#9E7A36] transition-colors">
                     {item.title}
                   </h3>
@@ -134,7 +94,7 @@ export default function ClinicHighlightsSection({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={centerImageUrl}
-                alt={`${doctorName} Klinik Uygulama`}
+                alt={`${doctorName} ${dict.clinicHighlights.imageAltSuffix}`}
                 width={480}
                 height={600}
                 loading="lazy"
@@ -145,16 +105,15 @@ export default function ClinicHighlightsSection({
           </div>
         </div>
 
-        {/* Right Column: Teknoloji & Standartlar (Left-Aligned) */}
+        {/* Right Column: Teknoloji & Standartlar */}
         <div className="lg:col-span-4 relative space-y-8 sm:space-y-10">
-          {/* Vertical Connecting Line on Desktop */}
           <div
             aria-hidden="true"
-            className="hidden lg:block absolute left-7 top-8 bottom-8 w-px bg-[#B8924A]/30"
+            className="hidden lg:block absolute start-7 top-8 bottom-8 w-px bg-[#B8924A]/30"
           />
 
-          {RIGHT_FEATURES.map((item) => {
-            const Icon = item.icon;
+          {dict.clinicHighlights.rightFeatures.map((item, idx) => {
+            const Icon = RIGHT_ICONS[idx] ?? Sparkles;
             return (
               <div
                 key={item.title}
@@ -164,7 +123,7 @@ export default function ClinicHighlightsSection({
                   <Icon className="w-6 h-6" />
                 </div>
 
-                <div className="flex-1 text-left space-y-1.5">
+                <div className="flex-1 text-start space-y-1.5">
                   <h3 className="text-base sm:text-lg font-bold text-espresso-900 group-hover:text-[#9E7A36] transition-colors">
                     {item.title}
                   </h3>
@@ -181,21 +140,23 @@ export default function ClinicHighlightsSection({
       {/* 3. Bottom Contact & Action Block */}
       <div className="text-center pt-2">
         <p className="text-sm font-semibold uppercase tracking-wider text-bronze-700">
-          Bize Ulaşın
+          {dict.clinicHighlights.contactEyebrow}
         </p>
         <div className="w-16 h-0.5 bg-bronze-300 mx-auto my-3" />
 
         <ContactActionButtons
           phone={phoneNumber}
           whatsappNumber={whatsappNumber}
+          whatsappMessage={dict.buttons.whatsappDefaultMsg}
+          callLabel={dict.buttons.callUs}
+          whatsappLabel={dict.buttons.whatsappReach}
           layout="centered"
           sourcePageSlug="/"
           className="pt-1"
         />
 
         <p className="text-xs text-stone-500 mt-3">
-          * Mesai saatleri içerisinde klinik asistanımız tarafından en kısa
-          sürede dönüş sağlanmaktadır.
+          {dict.clinicHighlights.assistantNote}
         </p>
       </div>
     </section>

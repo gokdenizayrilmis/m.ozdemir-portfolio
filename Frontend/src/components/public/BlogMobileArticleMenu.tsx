@@ -3,16 +3,21 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { BlogPost } from '@/types';
+import { DEFAULT_LOCALE, localizePath, type Locale } from '@/i18n/config';
 import { BookOpen, ChevronDown, ChevronRight } from 'lucide-react';
 
 interface BlogMobileArticleMenuProps {
   blogs: BlogPost[];
   activeSlug: string;
+  locale?: Locale;
+  menuTitle?: string;
 }
 
 export default function BlogMobileArticleMenu({
   blogs,
   activeSlug,
+  locale = DEFAULT_LOCALE,
+  menuTitle,
 }: BlogMobileArticleMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -24,14 +29,15 @@ export default function BlogMobileArticleMenu({
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
-        className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left bg-gradient-to-r from-peach-50/80 via-white to-peach-50/50 hover:bg-peach-50/90 transition"
+        className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-start bg-gradient-to-r from-peach-50/80 via-white to-peach-50/50 hover:bg-peach-50/90 transition"
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-bronze-600/10 border border-bronze-300/60 flex items-center justify-center text-bronze-700 shrink-0">
             <BookOpen className="w-4 h-4" />
           </div>
           <span className="text-xs sm:text-sm font-bold text-espresso-900 truncate">
-            Sağlık Rehberindeki Diğer Makaleler ({blogs.length})
+            {menuTitle ||
+              `Sağlık Rehberindeki Diğer Makaleler (${blogs.length})`}
           </span>
         </div>
 
@@ -49,17 +55,17 @@ export default function BlogMobileArticleMenu({
             return (
               <Link
                 key={item.id}
-                href={`/blog/${item.slug}`}
+                href={localizePath(`/blog/${item.slug}`, locale)}
                 onClick={() => setIsOpen(false)}
                 className={`flex items-center justify-between gap-3 px-4 py-3 text-xs sm:text-sm transition ${
                   isActive
-                    ? 'border-l-4 border-l-bronze-600 bg-peach-50/90 font-bold text-espresso-900'
+                    ? 'border-s-4 border-s-bronze-600 bg-peach-50/90 font-bold text-espresso-900'
                     : 'text-espresso-800/80 hover:bg-peach-50/40 hover:text-espresso-900 font-medium'
                 }`}
               >
                 <span className="truncate">{item.title}</span>
                 <ChevronRight
-                  className={`w-4 h-4 shrink-0 ${
+                  className={`w-4 h-4 shrink-0 rtl:rotate-180 ${
                     isActive ? 'text-bronze-700' : 'text-bronze-400'
                   }`}
                 />

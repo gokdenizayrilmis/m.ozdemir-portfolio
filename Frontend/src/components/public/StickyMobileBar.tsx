@@ -5,16 +5,24 @@ import ContactActionButtons from '@/components/public/ContactActionButtons';
 import WhatsAppIcon from '@/components/public/WhatsAppIcon';
 import { createWhatsAppUrl } from '@/utils/cn';
 
+import { DEFAULT_LOCALE, getDictionary, type Locale } from '@/i18n';
+
 interface StickyMobileBarProps {
   phone: string;
   whatsappNumber: string;
+  locale?: Locale;
 }
 
 export default function StickyMobileBar({
   phone,
   whatsappNumber,
+  locale = DEFAULT_LOCALE,
 }: StickyMobileBarProps) {
-  const waUrl = createWhatsAppUrl(whatsappNumber);
+  const dict = getDictionary(locale);
+  const waUrl = createWhatsAppUrl(
+    whatsappNumber,
+    dict.buttons.whatsappDefaultMsg
+  );
 
   const handleWhatsAppClick = () => {
     trackConversionClick('WhatsAppClick', window.location.pathname);
@@ -22,15 +30,15 @@ export default function StickyMobileBar({
 
   return (
     <>
-      {/* Desktop Floating Pulsing WhatsApp Button (Bottom Right, Matching Reference Site) */}
+      {/* Desktop Floating Pulsing WhatsApp Button */}
       <a
         href={waUrl}
         target="_blank"
         rel="noopener noreferrer"
         onClick={handleWhatsAppClick}
-        aria-label="WhatsApp ile Hemen İletişime Geçin"
-        title="WhatsApp Randevu Hattı"
-        className="hidden lg:flex fixed bottom-7 right-7 z-50 items-center justify-center w-16 h-16 group focus:outline-none"
+        aria-label={dict.buttons.floatingWhatsappAria}
+        title={dict.buttons.floatingWhatsappTitle}
+        className="hidden lg:flex fixed bottom-7 end-7 z-50 items-center justify-center w-16 h-16 group focus:outline-none"
       >
         {/* Outer Soft Green Halo */}
         <span className="absolute inset-0 rounded-full bg-[#25D366]/25 scale-125 group-hover:scale-135 transition-transform duration-300" />
@@ -44,13 +52,15 @@ export default function StickyMobileBar({
 
       {/* Mobile Sticky Bottom Action Bar */}
       <aside
-        aria-label="Hızlı İletişim Çubuğu"
+        aria-label={dict.buttons.stickyBarAria}
         className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-bronze-200 px-3 py-2.5 shadow-2xl pb-[max(0.625rem,env(safe-area-inset-bottom))]"
       >
         <ContactActionButtons
           phone={phone}
           whatsappNumber={whatsappNumber}
-          whatsappLabel="WhatsApp'tan Ulaşın"
+          whatsappMessage={dict.buttons.whatsappDefaultMsg}
+          callLabel={dict.buttons.callUs}
+          whatsappLabel={dict.buttons.whatsappReach}
           layout="sticky-bar"
         />
       </aside>

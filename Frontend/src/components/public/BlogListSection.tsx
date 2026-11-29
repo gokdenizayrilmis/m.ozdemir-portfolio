@@ -1,18 +1,30 @@
 import Link from 'next/link';
 import { BlogPost } from '@/types';
 import { estimateReadingMinutes, resolveMediaUrl } from '@/utils/cn';
-import { formatTurkishDate, getEffectiveUpdatedAt } from '@/utils/date';
+import { formatLocalizedDate, getEffectiveUpdatedAt } from '@/utils/date';
+import {
+  DEFAULT_LOCALE,
+  getDictionary,
+  localizePath,
+  type Locale,
+} from '@/i18n';
 import { ArrowRight, Calendar, Clock, User } from 'lucide-react';
 
 interface BlogListSectionProps {
   blogs: BlogPost[];
+  locale?: Locale;
 }
 
-export default function BlogListSection({ blogs }: BlogListSectionProps) {
+export default function BlogListSection({
+  blogs,
+  locale = DEFAULT_LOCALE,
+}: BlogListSectionProps) {
+  const dict = getDictionary(locale);
+
   if (blogs.length === 0) {
     return (
       <div className="bg-white p-12 text-center rounded-3xl border border-bronze-200/80 text-sm text-espresso-800/70">
-        Henüz yayınlanmış makale bulunmamaktadır.
+        {dict.blog.emptyState}
       </div>
     );
   }
@@ -30,12 +42,15 @@ export default function BlogListSection({ blogs }: BlogListSectionProps) {
           b.publishedAt
         );
         const formattedDate =
-          formatTurkishDate(effectiveDate) ||
-          new Date(b.publishedAt).toLocaleDateString('tr-TR', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-          });
+          formatLocalizedDate(effectiveDate, locale) ||
+          new Date(b.publishedAt).toLocaleDateString(
+            locale === 'ar' ? 'ar-SA' : locale === 'en' ? 'en-US' : 'tr-TR',
+            {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+            }
+          );
         const readingMinutes = estimateReadingMinutes(b.htmlContent);
         const primaryTag = b.tags?.[0]?.trim();
 
@@ -73,13 +88,15 @@ export default function BlogListSection({ blogs }: BlogListSectionProps) {
 
                 <span className="inline-flex items-center gap-1 text-bronze-700 font-semibold">
                   <Clock className="w-3 h-3" />
-                  <span>{readingMinutes} dk</span>
+                  <span>
+                    {readingMinutes} {dict.blog.readingTimeShort}
+                  </span>
                 </span>
               </div>
 
               <h2 className="text-base sm:text-[17px] font-sans font-bold tracking-tight text-espresso-900 group-hover:text-bronze-700 transition-colors leading-snug line-clamp-2">
                 <Link
-                  href={`/blog/${b.slug}`}
+                  href={localizePath(`/blog/${b.slug}`, locale)}
                   className="focus:outline-none after:content-[''] after:absolute after:inset-0 after:rounded-3xl"
                 >
                   {b.title}
@@ -102,9 +119,9 @@ export default function BlogListSection({ blogs }: BlogListSectionProps) {
               </span>
 
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-bronze-700 group-hover:text-espresso-900 transition-colors shrink-0">
-                <span>Makaleyi Oku</span>
+                <span>{dict.blog.readArticle}</span>
                 <span className="w-6 h-6 rounded-full bg-peach-50 text-bronze-600 group-hover:bg-bronze-600 group-hover:text-white flex items-center justify-center transition-colors">
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
                 </span>
               </span>
             </footer>

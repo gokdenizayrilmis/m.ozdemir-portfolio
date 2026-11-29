@@ -5,27 +5,44 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, m } from 'motion/react';
 import { Category, SiteSettings, Treatment } from '@/types';
-import { Phone, Menu, X, ChevronDown, ArrowRight } from 'lucide-react';
+import { Phone, Menu, X, ChevronDown, ArrowRight, Globe } from 'lucide-react';
 import ContactActionButtons from '@/components/public/ContactActionButtons';
 import { trackConversionClick } from '@/hooks/use-utm-tracker';
 import { formatPhoneNumber } from '@/utils/cn';
+import {
+  DEFAULT_LOCALE,
+  getDictionary,
+  LOCALE_META,
+  LOCALES,
+  localizePath,
+  stripLocaleFromPathname,
+  type Locale,
+} from '@/i18n';
 
 interface HeaderProps {
   categories: Category[];
   treatments: Treatment[];
   settings: SiteSettings | null;
+  locale?: Locale;
 }
 
-const MAIN_BRANCHES = [
-  { slug: 'dermatoloji', label: 'Dermatoloji' },
-  { slug: 'kozmetik-dermatoloji', label: 'Kozmetik Dermatoloji' },
-  { slug: 'sac-hastaliklari', label: 'Saç Hastalıkları' },
-  { slug: 'lazer', label: 'Lazer' },
-];
+const MAIN_BRANCH_SLUGS = [
+  'dermatoloji',
+  'kozmetik-dermatoloji',
+  'sac-hastaliklari',
+  'lazer',
+] as const;
 
-export default function Header({ categories, treatments, settings }: HeaderProps) {
-  const pathname = usePathname();
-  const isHomePage = !pathname || pathname === '/';
+export default function Header({
+  categories,
+  treatments,
+  settings,
+  locale = DEFAULT_LOCALE,
+}: HeaderProps) {
+  const pathname = usePathname() || '/';
+  const cleanPathname = stripLocaleFromPathname(pathname);
+  const isHomePage = !cleanPathname || cleanPathname === '/';
+  const dict = getDictionary(locale);
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -72,16 +89,20 @@ export default function Header({ categories, treatments, settings }: HeaderProps
     }
   };
 
-  const branches = MAIN_BRANCHES.map((branch) => {
-    const matchedCat = categories.find((c) => c.slug === branch.slug);
+  const branches = MAIN_BRANCH_SLUGS.map((slug) => {
+    const matchedCat = categories.find((c) => c.slug === slug);
+    const branchLabel =
+      dict.nav.branches[slug as keyof typeof dict.nav.branches] ||
+      matchedCat?.title ||
+      slug;
     const branchTreatments = treatments
-      .filter((t) => t.categorySlug === branch.slug)
+      .filter((t) => t.categorySlug === slug)
       .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
 
     return {
-      slug: branch.slug,
-      label: branch.label,
-      fullTitle: matchedCat?.title || branch.label,
+      slug,
+      label: branchLabel,
+      fullTitle: matchedCat?.title || branchLabel,
       treatments: branchTreatments,
     };
   });
@@ -96,12 +117,12 @@ export default function Header({ categories, treatments, settings }: HeaderProps
         }`}
       >
         {/* Main Navbar */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 lg:h-[90px] flex items-center justify-between gap-4">
-          {/* Left: Clickable Logo Emblem Only (Completely Transparent Background) */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 lg:h-[90px] flex items-center justify-between gap-3">
+          {/* Left: Clickable Logo Emblem */}
           <Link
-            href="/"
+            href={localizePath('/', locale)}
             onClick={(e) => handleHomeSectionClick(e)}
-            aria-label="Prof. Dr. Mustafa Özdemir Ana Sayfa"
+            aria-label={dict.nav.logoAria}
             className="flex items-center shrink-0 rounded-xl transition-all duration-300 hover:opacity-90 focus:outline-none overflow-visible"
           >
             {logoSrc ? (
@@ -127,161 +148,241 @@ export default function Header({ categories, treatments, settings }: HeaderProps
             )}
           </Link>
 
-          {/* Center: Live Site 4-Branch Navigation + Pages */}
-          <nav
-            className={`hidden lg:flex items-center gap-3 xl:gap-5 text-[12.5px] xl:text-[13px] font-semibold transition-colors duration-300 ${
-              isTransparent ? 'text-white' : 'text-espresso-800'
-            }`}
-          >
-            <Link
-              href="/"
-              onClick={(e) => handleHomeSectionClick(e)}
-              className={`transition whitespace-nowrap py-2 ${
-                isTransparent ? 'hover:text-peach-200' : 'hover:text-bronze-600'
+          {/* Center: Desktop Navigation + Language Switcher */}
+          <div className="hidden lg:flex items-center gap-4 xl:gap-5">
+            <nav
+              className={`flex items-center gap-3 xl:gap-4 text-[12.5px] xl:text-[13px] font-semibold transition-colors duration-300 ${
+                isTransparent ? 'text-white' : 'text-espresso-800'
               }`}
             >
-              Anasayfa
-            </Link>
+              <Link
+                href={localizePath('/', locale)}
+                onClick={(e) => handleHomeSectionClick(e)}
+                className={`transition whitespace-nowrap py-2 ${
+                  isTransparent ? 'hover:text-peach-200' : 'hover:text-bronze-600'
+                }`}
+              >
+                {dict.nav.home}
+              </Link>
 
-            <Link
-              href="/#hakkimda"
-              onClick={(e) => handleHomeSectionClick(e, 'hakkimda')}
-              className={`transition whitespace-nowrap py-2 ${
-                isTransparent ? 'hover:text-peach-200' : 'hover:text-bronze-600'
+              <Link
+                href={localizePath('/#hakkimda', locale)}
+                onClick={(e) => handleHomeSectionClick(e, 'hakkimda')}
+                className={`transition whitespace-nowrap py-2 ${
+                  isTransparent ? 'hover:text-peach-200' : 'hover:text-bronze-600'
+                }`}
+              >
+                {dict.nav.about}
+              </Link>
+
+              <Link
+                href={localizePath('/#klinik-galeri', locale)}
+                onClick={(e) => handleHomeSectionClick(e, 'klinik-galeri')}
+                className={`transition whitespace-nowrap py-2 ${
+                  isTransparent ? 'hover:text-peach-200' : 'hover:text-bronze-600'
+                }`}
+              >
+                {dict.nav.clinic}
+              </Link>
+
+              {/* 4 Main Expertise Branches with Hover Dropdowns */}
+              {branches.map((branch) => {
+                const isOpen = openBranchSlug === branch.slug;
+                const isMultiColumn = branch.treatments.length > 8;
+
+                return (
+                  <div
+                    key={branch.slug}
+                    className="relative"
+                    onMouseEnter={() => setOpenBranchSlug(branch.slug)}
+                    onMouseLeave={() => setOpenBranchSlug(null)}
+                  >
+                    <Link
+                      href={localizePath(`/kategori/${branch.slug}`, locale)}
+                      className={`flex items-center gap-1 py-2 whitespace-nowrap transition ${
+                        isTransparent
+                          ? isOpen
+                            ? 'text-peach-200'
+                            : 'hover:text-peach-200'
+                          : isOpen
+                            ? 'text-bronze-700'
+                            : 'hover:text-bronze-600'
+                      }`}
+                    >
+                      <span>{branch.label}</span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                          isOpen
+                            ? isTransparent
+                              ? 'rotate-180 text-peach-200'
+                              : 'rotate-180 text-bronze-700'
+                            : isTransparent
+                              ? 'text-white/75'
+                              : 'text-bronze-400'
+                        }`}
+                      />
+                    </Link>
+
+                    <AnimatePresence>
+                      {isOpen && (
+                        <m.div
+                          initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                          transition={{
+                            duration: 0.16,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className={`absolute top-full start-0 bg-white rounded-2xl shadow-2xl border border-bronze-200/90 p-3 z-50 ${
+                            isMultiColumn ? 'w-[520px]' : 'w-72'
+                          }`}
+                        >
+                          <div className="px-3 py-2 mb-1.5 border-b border-bronze-100 flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-bronze-700">
+                              {branch.fullTitle}
+                            </span>
+                            <Link
+                              href={localizePath(
+                                `/kategori/${branch.slug}`,
+                                locale
+                              )}
+                              onClick={() => setOpenBranchSlug(null)}
+                              className="text-[11px] font-semibold text-espresso-700 hover:text-bronze-700 inline-flex items-center gap-1 shrink-0"
+                            >
+                              <span>{dict.nav.viewAll}</span>
+                              <ArrowRight className="w-3 h-3 rtl:rotate-180" />
+                            </Link>
+                          </div>
+
+                          {branch.treatments.length > 0 ? (
+                            <div
+                              className={`grid gap-1 ${
+                                isMultiColumn ? 'grid-cols-2' : 'grid-cols-1'
+                              }`}
+                            >
+                              {branch.treatments.map((t) => (
+                                <Link
+                                  key={t.id}
+                                  href={localizePath(`/${t.slug}`, locale)}
+                                  onClick={() => setOpenBranchSlug(null)}
+                                  className="px-3 py-2 rounded-xl text-xs font-medium text-espresso-800 hover:bg-peach-50 hover:text-bronze-800 transition flex items-center justify-between group/item"
+                                >
+                                  <span className="truncate">{t.title}</span>
+                                  <ArrowRight className="w-3 h-3 text-bronze-600 opacity-0 group-hover/item:opacity-100 transition shrink-0 ms-2 rtl:rotate-180" />
+                                </Link>
+                              ))}
+                            </div>
+                          ) : (
+                            <Link
+                              href={localizePath(
+                                `/kategori/${branch.slug}`,
+                                locale
+                              )}
+                              onClick={() => setOpenBranchSlug(null)}
+                              className="block px-3 py-2 text-xs text-espresso-700 hover:text-bronze-800"
+                            >
+                              {branch.label} {dict.nav.exploreBranchSuffix}
+                            </Link>
+                          )}
+                        </m.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+
+              <Link
+                href={localizePath('/blog', locale)}
+                className={`transition whitespace-nowrap py-2 ${
+                  isTransparent ? 'hover:text-peach-200' : 'hover:text-bronze-600'
+                }`}
+              >
+                {dict.nav.articles}
+              </Link>
+
+              <Link
+                href={localizePath('/#iletisim', locale)}
+                onClick={(e) => handleHomeSectionClick(e, 'iletisim')}
+                className={`transition whitespace-nowrap py-2 ${
+                  isTransparent ? 'hover:text-peach-200' : 'hover:text-bronze-600'
+                }`}
+              >
+                {dict.nav.contact}
+              </Link>
+            </nav>
+
+            {/* Desktop Language Switcher (TR | EN | AR) */}
+            <div
+              role="group"
+              aria-label={dict.nav.languageLabel}
+              className={`inline-flex items-center p-0.5 rounded-full border text-[11px] font-bold transition-colors ${
+                isTransparent
+                  ? 'bg-white/10 border-white/25 text-white backdrop-blur-sm'
+                  : 'bg-peach-50/80 border-bronze-200/80 text-espresso-800'
               }`}
             >
-              Hakkımızda
-            </Link>
-
-            <Link
-              href="/#klinik-galeri"
-              onClick={(e) => handleHomeSectionClick(e, 'klinik-galeri')}
-              className={`transition whitespace-nowrap py-2 ${
-                isTransparent ? 'hover:text-peach-200' : 'hover:text-bronze-600'
-              }`}
-            >
-              Kliniğimiz
-            </Link>
-
-            {/* 4 Main Expertise Branches with Hover Dropdowns */}
-            {branches.map((branch) => {
-              const isOpen = openBranchSlug === branch.slug;
-              const isMultiColumn = branch.treatments.length > 8;
-
-              return (
-                <div
-                  key={branch.slug}
-                  className="relative"
-                  onMouseEnter={() => setOpenBranchSlug(branch.slug)}
-                  onMouseLeave={() => setOpenBranchSlug(null)}
-                >
+              {LOCALES.map((targetLocale) => {
+                const isActive = targetLocale === locale;
+                const targetHref = localizePath(cleanPathname, targetLocale);
+                return (
                   <Link
-                    href={`/kategori/${branch.slug}`}
-                    className={`flex items-center gap-1 py-2 whitespace-nowrap transition ${
-                      isTransparent
-                        ? isOpen
-                          ? 'text-peach-200'
-                          : 'hover:text-peach-200'
-                        : isOpen
-                          ? 'text-bronze-700'
-                          : 'hover:text-bronze-600'
+                    key={targetLocale}
+                    href={targetHref}
+                    hrefLang={targetLocale}
+                    aria-current={isActive ? 'true' : undefined}
+                    title={LOCALE_META[targetLocale].nativeLabel}
+                    className={`px-2 py-1 rounded-full transition-all ${
+                      isActive
+                        ? isTransparent
+                          ? 'bg-white text-espresso-950 shadow-sm'
+                          : 'bg-espresso-900 text-white shadow-sm'
+                        : isTransparent
+                          ? 'text-white/80 hover:text-white'
+                          : 'text-espresso-800/75 hover:text-espresso-950'
                     }`}
                   >
-                    <span>{branch.label}</span>
-                    <ChevronDown
-                      className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                        isOpen
-                          ? isTransparent
-                            ? 'rotate-180 text-peach-200'
-                            : 'rotate-180 text-bronze-700'
-                          : isTransparent
-                            ? 'text-white/75'
-                            : 'text-bronze-400'
-                      }`}
-                    />
+                    {LOCALE_META[targetLocale].shortLabel}
                   </Link>
+                );
+              })}
+            </div>
+          </div>
 
-                  <AnimatePresence>
-                    {isOpen && (
-                      <m.div
-                        initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                        transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                        className={`absolute top-full left-0 bg-white rounded-2xl shadow-2xl border border-bronze-200/90 p-3 z-50 ${
-                          isMultiColumn ? 'w-[520px]' : 'w-72'
-                        }`}
-                      >
-                        <div className="px-3 py-2 mb-1.5 border-b border-bronze-100 flex items-center justify-between">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-bronze-700">
-                            {branch.fullTitle}
-                          </span>
-                          <Link
-                            href={`/kategori/${branch.slug}`}
-                            onClick={() => setOpenBranchSlug(null)}
-                            className="text-[11px] font-semibold text-espresso-700 hover:text-bronze-700 inline-flex items-center gap-1"
-                          >
-                            <span>Tümünü Gör</span>
-                            <ArrowRight className="w-3 h-3" />
-                          </Link>
-                        </div>
-
-                        {branch.treatments.length > 0 ? (
-                          <div
-                            className={`grid gap-1 ${
-                              isMultiColumn ? 'grid-cols-2' : 'grid-cols-1'
-                            }`}
-                          >
-                            {branch.treatments.map((t) => (
-                              <Link
-                                key={t.id}
-                                href={`/${t.slug}`}
-                                onClick={() => setOpenBranchSlug(null)}
-                                className="px-3 py-2 rounded-xl text-xs font-medium text-espresso-800 hover:bg-peach-50 hover:text-bronze-800 transition flex items-center justify-between group/item"
-                              >
-                                <span className="truncate">{t.title}</span>
-                                <ArrowRight className="w-3 h-3 text-bronze-600 opacity-0 group-hover/item:opacity-100 transition shrink-0 ml-2" />
-                              </Link>
-                            ))}
-                          </div>
-                        ) : (
-                          <Link
-                            href={`/kategori/${branch.slug}`}
-                            onClick={() => setOpenBranchSlug(null)}
-                            className="block px-3 py-2 text-xs text-espresso-700 hover:text-bronze-800"
-                          >
-                            {branch.label} tedavilerini inceleyin →
-                          </Link>
-                        )}
-                      </m.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              );
-            })}
-
-            <Link
-              href="/blog"
-              className={`transition whitespace-nowrap py-2 ${
-                isTransparent ? 'hover:text-peach-200' : 'hover:text-bronze-600'
+          {/* Mobile Right Controls (Language Pill + Call + Hamburger) */}
+          <div className="flex lg:hidden items-center gap-1.5">
+            <div
+              role="group"
+              aria-label={dict.nav.languageLabel}
+              className={`inline-flex items-center p-0.5 rounded-full border text-[10px] font-bold ${
+                isTransparent
+                  ? 'bg-white/15 border-white/25 text-white'
+                  : 'bg-peach-50 border-bronze-200 text-espresso-800'
               }`}
             >
-              Makaleler
-            </Link>
+              {LOCALES.map((targetLocale) => {
+                const isActive = targetLocale === locale;
+                return (
+                  <Link
+                    key={targetLocale}
+                    href={localizePath(cleanPathname, targetLocale)}
+                    hrefLang={targetLocale}
+                    aria-current={isActive ? 'true' : undefined}
+                    className={`px-1.5 py-0.5 rounded-full transition ${
+                      isActive
+                        ? isTransparent
+                          ? 'bg-white text-espresso-950'
+                          : 'bg-espresso-900 text-white'
+                        : isTransparent
+                          ? 'text-white/80'
+                          : 'text-espresso-800/70'
+                    }`}
+                  >
+                    {LOCALE_META[targetLocale].shortLabel}
+                  </Link>
+                );
+              })}
+            </div>
 
-            <Link
-              href="/#iletisim"
-              onClick={(e) => handleHomeSectionClick(e, 'iletisim')}
-              className={`transition whitespace-nowrap py-2 ${
-                isTransparent ? 'hover:text-peach-200' : 'hover:text-bronze-600'
-              }`}
-            >
-              İletişim
-            </Link>
-          </nav>
-
-          {/* Mobile Hamburger Button */}
-          <div className="flex lg:hidden items-center gap-2">
             <a
               href={`tel:${formatPhoneNumber(phone)}`}
               onClick={handlePhoneClick}
@@ -290,19 +391,20 @@ export default function Header({ categories, treatments, settings }: HeaderProps
                   ? 'text-white bg-white/15 hover:bg-white/25'
                   : 'text-bronze-700 bg-peach-50 hover:bg-peach-100'
               }`}
-              aria-label="Hemen Ara"
-              title="Hemen Ara"
+              aria-label={dict.nav.callNow}
+              title={dict.nav.callNow}
             >
               <Phone className="w-5 h-5" />
             </a>
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className={`p-2 rounded-lg focus:outline-none transition ${
                 isTransparent
                   ? 'text-white hover:bg-white/15'
                   : 'text-espresso-900 hover:bg-peach-50'
               }`}
-              aria-label="Menü"
+              aria-label={dict.nav.menu}
             >
               {mobileMenuOpen ? (
                 <X className="w-6 h-6" />
@@ -317,30 +419,30 @@ export default function Header({ categories, treatments, settings }: HeaderProps
         {mobileMenuOpen && (
           <div className="lg:hidden bg-white border-b border-bronze-200 px-6 py-6 shadow-xl space-y-3 max-h-[82vh] overflow-y-auto">
             <Link
-              href="/"
+              href={localizePath('/', locale)}
               onClick={(e) => handleHomeSectionClick(e)}
               className="block text-sm font-bold text-espresso-900 hover:text-bronze-700 py-1"
             >
-              Anasayfa
+              {dict.nav.home}
             </Link>
             <Link
-              href="/#hakkimda"
+              href={localizePath('/#hakkimda', locale)}
               onClick={(e) => handleHomeSectionClick(e, 'hakkimda')}
               className="block text-sm font-bold text-espresso-900 hover:text-bronze-700 py-1"
             >
-              Hakkımızda
+              {dict.nav.about}
             </Link>
             <Link
-              href="/#klinik-galeri"
+              href={localizePath('/#klinik-galeri', locale)}
               onClick={(e) => handleHomeSectionClick(e, 'klinik-galeri')}
               className="block text-sm font-bold text-espresso-900 hover:text-bronze-700 py-1"
             >
-              Kliniğimiz
+              {dict.nav.clinic}
             </Link>
 
             <div className="border-t border-b border-bronze-100 py-3 space-y-2">
               <span className="text-[11px] uppercase font-bold tracking-wider text-bronze-700 block">
-                Uzmanlık Branşları & Tedaviler
+                {dict.nav.branchesHeadingMobile}
               </span>
               {branches.map((branch) => {
                 const isExpanded = mobileOpenBranch === branch.slug;
@@ -348,7 +450,7 @@ export default function Header({ categories, treatments, settings }: HeaderProps
                   <div key={branch.slug} className="space-y-1">
                     <div className="flex items-center justify-between">
                       <Link
-                        href={`/kategori/${branch.slug}`}
+                        href={localizePath(`/kategori/${branch.slug}`, locale)}
                         onClick={() => setMobileMenuOpen(false)}
                         className="text-sm font-semibold text-espresso-800 hover:text-bronze-700 py-1"
                       >
@@ -359,7 +461,7 @@ export default function Header({ categories, treatments, settings }: HeaderProps
                         onClick={() =>
                           setMobileOpenBranch(isExpanded ? null : branch.slug)
                         }
-                        aria-label={`${branch.label} alt tedavilerini aç/kapat`}
+                        aria-label={`${branch.label}`}
                         aria-expanded={isExpanded}
                         className="p-1.5 text-bronze-600 hover:text-bronze-800 rounded-lg"
                       >
@@ -372,11 +474,11 @@ export default function Header({ categories, treatments, settings }: HeaderProps
                     </div>
 
                     {isExpanded && (
-                      <div className="pl-3 border-l-2 border-peach-200 space-y-1.5 py-1">
+                      <div className="ps-3 border-s-2 border-peach-200 space-y-1.5 py-1">
                         {branch.treatments.map((t) => (
                           <Link
                             key={t.id}
-                            href={`/${t.slug}`}
+                            href={localizePath(`/${t.slug}`, locale)}
                             onClick={() => setMobileMenuOpen(false)}
                             className="block text-xs text-espresso-700 hover:text-bronze-800 py-0.5"
                           >
@@ -391,25 +493,55 @@ export default function Header({ categories, treatments, settings }: HeaderProps
             </div>
 
             <Link
-              href="/blog"
+              href={localizePath('/blog', locale)}
               onClick={() => setMobileMenuOpen(false)}
               className="block text-sm font-bold text-espresso-900 hover:text-bronze-700 py-1"
             >
-              Makaleler
+              {dict.nav.articles}
             </Link>
             <Link
-              href="/#iletisim"
+              href={localizePath('/#iletisim', locale)}
               onClick={(e) => handleHomeSectionClick(e, 'iletisim')}
               className="block text-sm font-bold text-espresso-900 hover:text-bronze-700 py-1"
             >
-              İletişim
+              {dict.nav.contact}
             </Link>
+
+            {/* Mobile Language Selector Strip */}
+            <div className="pt-2 pb-1 flex items-center justify-between gap-2 border-t border-bronze-100">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-espresso-800/75">
+                <Globe className="w-3.5 h-3.5 text-bronze-700" />
+                <span>{dict.nav.languageLabel}</span>
+              </span>
+              <div className="flex items-center gap-1.5">
+                {LOCALES.map((targetLocale) => {
+                  const isActive = targetLocale === locale;
+                  return (
+                    <Link
+                      key={targetLocale}
+                      href={localizePath(cleanPathname, targetLocale)}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+                        isActive
+                          ? 'bg-espresso-900 text-white border-espresso-900'
+                          : 'bg-peach-50/70 text-espresso-800 border-bronze-200'
+                      }`}
+                    >
+                      {LOCALE_META[targetLocale].nativeLabel}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
 
             <ContactActionButtons
               phone={phone}
               whatsappNumber={whatsappNumber}
+              whatsappMessage={dict.buttons.whatsappDefaultMsg}
+              callLabel={dict.buttons.callUs}
+              whatsappLabel={dict.buttons.whatsappReach}
               layout="stack"
-              className="pt-3"
+              className="pt-2"
             />
           </div>
         )}

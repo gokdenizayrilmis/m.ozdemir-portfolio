@@ -1,11 +1,19 @@
 import { FadeIn } from '@/components/public/MotionPrimitives';
 import ImageLightboxModal from '@/components/public/ImageLightboxModal';
 import { ExternalLink, ShieldCheck, ZoomIn } from 'lucide-react';
+import { DEFAULT_LOCALE, getDictionary, type Locale } from '@/i18n';
 
 const HEALTH_TURKIYE_URL =
   'https://www.healthturkiye.gov.tr/hospital/prof.-dr.-mustafa-ozdemir-muayenehanesi';
 
-export default function HealthTourismSection() {
+interface HealthTourismSectionProps {
+  locale?: Locale;
+}
+
+export default function HealthTourismSection({
+  locale = DEFAULT_LOCALE,
+}: HealthTourismSectionProps) {
+  const dict = getDictionary(locale);
   const ministryCertUrl = '/corporate/ministry-certificate.jpeg';
   const healthTurkiyeCertUrl = '/corporate/health-turkiye-certificate.jpeg';
 
@@ -14,22 +22,18 @@ export default function HealthTourismSection() {
       id="saglik-turizmi"
       className="scroll-mt-28 max-w-7xl mx-auto px-4 sm:px-6 space-y-10"
     >
-      {/* Centered Header (Matching Reference Design & Site Typography) */}
+      {/* Centered Header */}
       <FadeIn className="text-center max-w-3xl mx-auto space-y-3.5">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-peach-50 border border-peach-200 text-espresso-800 text-xs font-bold shadow-sm">
           <ShieldCheck className="w-3.5 h-3.5 text-bronze-700 shrink-0" />
-          <span>Resmi Yetki &amp; Uluslararası Akreditasyon</span>
+          <span>{dict.healthTourism.badge}</span>
         </div>
         <h2 className="text-2xl sm:text-3xl lg:text-4xl font-sans font-extrabold tracking-tight text-espresso-900 leading-tight">
-          Uluslararası Standartlarda, Bakanlık Onaylı Dermatoloji Kliniği
+          {dict.healthTourism.title}
         </h2>
         <div className="w-14 h-1 bg-bronze-600 rounded-full mx-auto" />
         <p className="text-xs sm:text-sm text-espresso-800/75 leading-relaxed pt-1">
-          Prof. Dr. Mustafa Özdemir Kliniği; T.C. Sağlık Bakanlığı tarafından
-          verilen Uluslararası Sağlık Turizmi Yetki Belgesi&apos;ne sahip olup,
-          hem Türkiye&apos;den hem de dünyanın dört bir yanından gelen
-          hastalarına küresel tıp standartlarında tanı ve tedavi hizmeti
-          sunmaktadır.
+          {dict.healthTourism.subtitle}
         </p>
       </FadeIn>
 
@@ -38,20 +42,21 @@ export default function HealthTourismSection() {
         {/* Left Card: Ministry Certificate (Zoomable) */}
         <div className="group bg-white rounded-3xl border border-bronze-200/80 shadow-sm hover:shadow-xl hover:shadow-bronze-900/10 hover:border-bronze-400/90 transition-all duration-300 overflow-hidden flex flex-col">
           <ImageLightboxModal
-            title="T.C. Sağlık Bakanlığı Yetki Belgesi"
-            subtitle="Uluslararası Sağlık Turizmi Yetki Belgesi (Belge No: ST-3619)"
+            title={dict.healthTourism.ministryCertTitle}
+            subtitle={dict.healthTourism.ministryCertSubtitle}
             imageUrl={ministryCertUrl}
-            triggerAriaLabel="T.C. Sağlık Bakanlığı Yetki Belgesini büyüt"
+            triggerAriaLabel={dict.healthTourism.ministryCertTriggerAria}
+            closeAriaLabel={dict.buttons.closeModalAria}
             triggerClassName="relative w-full h-64 sm:h-72 p-4 bg-white flex items-center justify-center cursor-zoom-in focus:outline-none"
             titleClassName="text-sm font-sans font-bold"
-            footerLabel="T.C. Sağlık Bakanlığı Yetki Belgesi"
-            footerActionLabel="Belgeyi İncele"
+            footerLabel={dict.healthTourism.ministryCertTitle}
+            footerActionLabel={dict.healthTourism.ministryCertFooterAction}
           >
             {ministryCertUrl && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={ministryCertUrl}
-                alt="T.C. Sağlık Bakanlığı Uluslararası Sağlık Turizmi Yetki Belgesi"
+                alt={dict.healthTourism.ministryCertTitle}
                 width={480}
                 height={360}
                 loading="lazy"
@@ -59,9 +64,9 @@ export default function HealthTourismSection() {
                 className="max-h-full max-w-full object-contain rounded-xl group-hover:scale-[1.02] transition-transform duration-300"
               />
             )}
-            <span className="absolute top-3.5 right-3.5 px-2.5 py-1.5 rounded-xl bg-espresso-900/75 text-white text-[11px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 backdrop-blur-sm">
+            <span className="absolute top-3.5 end-3.5 px-2.5 py-1.5 rounded-xl bg-espresso-900/75 text-white text-[11px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 backdrop-blur-sm">
               <ZoomIn className="w-3.5 h-3.5 text-peach-200" />
-              <span>Büyüt</span>
+              <span>{dict.healthTourism.zoomLabel}</span>
             </span>
           </ImageLightboxModal>
         </div>
@@ -72,14 +77,14 @@ export default function HealthTourismSection() {
             href={HEALTH_TURKIYE_URL}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Health Türkiye Resmi Profilini Görüntüle"
+            aria-label={dict.healthTourism.healthTurkiyeAria}
             className="relative w-full h-64 sm:h-72 p-6 sm:p-8 bg-white flex items-center justify-center focus:outline-none"
           >
             {healthTurkiyeCertUrl && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={healthTurkiyeCertUrl}
-                alt="Health Türkiye Resmi Sağlık Turizmi Portalı"
+                alt={dict.healthTourism.healthTurkiyeLabel}
                 width={480}
                 height={360}
                 loading="lazy"
@@ -91,7 +96,7 @@ export default function HealthTourismSection() {
 
           <div className="px-5 py-4 bg-clinic-canvas/60 border-t border-bronze-100 flex items-center justify-between gap-3">
             <span className="text-xs sm:text-sm font-bold text-espresso-900">
-              Health Türkiye Resmi Profilimiz
+              {dict.healthTourism.healthTurkiyeLabel}
             </span>
             <a
               href={HEALTH_TURKIYE_URL}
@@ -99,7 +104,7 @@ export default function HealthTourismSection() {
               rel="noopener noreferrer"
               className="shrink-0 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-bronze-600 hover:bg-bronze-500 text-white text-xs font-semibold shadow-sm transition"
             >
-              <span>Profili Görüntüle</span>
+              <span>{dict.healthTourism.viewProfile}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           </div>

@@ -1,6 +1,7 @@
 import { SITE_URL } from '@/constants/api-endpoints';
 import { FaqItem, SiteSettings, Treatment, BlogPost } from '@/types';
 import { getEffectiveUpdatedAt, parseValidDate } from '@/utils/date';
+import { DEFAULT_LOCALE, localizePath, type Locale } from '@/i18n/config';
 
 interface JsonLdProps {
   type: 'Clinic' | 'Treatment' | 'Blog';
@@ -8,6 +9,7 @@ interface JsonLdProps {
   treatment?: Treatment;
   blog?: BlogPost;
   url?: string;
+  locale?: Locale;
 }
 
 export default function JsonLdSchema({
@@ -16,6 +18,7 @@ export default function JsonLdSchema({
   treatment,
   blog,
   url = SITE_URL,
+  locale = DEFAULT_LOCALE,
 }: JsonLdProps) {
   const schemas: object[] = [];
 
@@ -76,12 +79,14 @@ export default function JsonLdSchema({
       treatment.updatedAt
     )?.toISOString();
 
+    const treatmentUrl = `${url}${localizePath(`/${treatment.slug}`, locale)}`;
     const treatmentSchema = {
       '@context': 'https://schema.org',
       '@type': 'MedicalWebPage',
+      inLanguage: locale,
       name: treatment.title,
       description: treatment.summary,
-      url: `${url}/${treatment.slug}`,
+      url: treatmentUrl,
       ...(publishedDate ? { datePublished: publishedDate } : {}),
       ...(modifiedDate
         ? { dateModified: modifiedDate, lastReviewed: modifiedDate }
@@ -127,8 +132,10 @@ export default function JsonLdSchema({
     const blogSchema = {
       '@context': 'https://schema.org',
       '@type': 'MedicalScholarlyArticle',
+      inLanguage: locale,
       headline: blog.title,
       description: blog.summary,
+      url: `${url}${localizePath(`/blog/${blog.slug}`, locale)}`,
       author: {
         '@type': 'Person',
         name: blog.author || 'Prof. Dr. Mustafa Özdemir',

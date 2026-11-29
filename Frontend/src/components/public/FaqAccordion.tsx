@@ -8,11 +8,13 @@ import { ChevronDown, HelpCircle } from 'lucide-react';
 interface FaqAccordionProps {
   faqs: FaqItem[];
   title?: string;
+  subtitle?: string;
 }
 
 export default function FaqAccordion({
   faqs,
   title = 'Sıkça Sorulan Sorular',
+  subtitle = "Dermatoloji Uzmanı Prof. Dr. Mustafa Özdemir'in yanıtladığı en sık sorular",
 }: FaqAccordionProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
@@ -32,10 +34,7 @@ export default function FaqAccordion({
           <h2 className="text-lg sm:text-xl font-sans font-extrabold tracking-tight text-espresso-900">
             {title}
           </h2>
-          <p className="text-xs text-bronze-700/80 mt-0.5">
-            Dermatoloji Uzmanı Prof. Dr. Mustafa Özdemir&apos;in yanıtladığı en sık
-            sorular
-          </p>
+          <p className="text-xs text-bronze-700/80 mt-0.5">{subtitle}</p>
         </div>
       </div>
 

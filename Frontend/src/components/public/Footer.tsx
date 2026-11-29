@@ -3,38 +3,46 @@ import { Category, SiteSettings } from '@/types';
 import TrackedPhoneLink from '@/components/public/TrackedPhoneLink';
 import { Phone, Mail, MapPin, Clock, ShieldCheck } from 'lucide-react';
 import {
-  formatTurkishDate,
+  formatLocalizedDate,
   getEffectiveUpdatedAt,
   parseValidDate,
 } from '@/utils/date';
+import {
+  DEFAULT_LOCALE,
+  getDictionary,
+  localizePath,
+  type Locale,
+} from '@/i18n';
 
 interface FooterProps {
   categories: Category[];
   settings: SiteSettings | null;
   lastUpdatedAt?: string | null;
+  locale?: Locale;
 }
 
 export default function Footer({
   categories,
   settings,
   lastUpdatedAt,
+  locale = DEFAULT_LOCALE,
 }: FooterProps) {
+  const dict = getDictionary(locale);
   const currentYear = new Date().getFullYear();
   const effectiveLastUpdated =
     parseValidDate(lastUpdatedAt) ??
     getEffectiveUpdatedAt(settings?.createdAt, settings?.updatedAt);
-  const formattedLastUpdated = formatTurkishDate(effectiveLastUpdated);
+  const formattedLastUpdated = formatLocalizedDate(effectiveLastUpdated, locale);
   const phone = settings?.phoneNumbers?.[0] || '+90 552 265 64 36';
   const secondPhone = settings?.phoneNumbers?.[1] ?? '';
   const email = settings?.email || 'mustafaozdemir@yahoo.com';
   const workingHours =
-    settings?.workingHours || 'Pazartesi - Cumartesi: 09:30 - 19:00';
+    settings?.workingHours || dict.footer.defaultWorkingHours;
   const address =
     settings?.address ||
     'Ataköy 7-8-9-10. Kısım Mah. Çobançeşme E-5 Yanyol Cad. Ataköy Towers B-Blok No:146, 34158 Bakırköy/İstanbul';
   const legalNotice =
-    settings?.legalNotice ||
-    'Bu sitede yer alan hiç bir bilgi referans olarak kabul edilmemeli, hekim gözetimi olmaksızın bu bilgiler ışığında uygulama yapılmamalıdır. Bu site kozmetoloji ve lazer epilasyon uygulamaları hakkında genel bilgiler sunar, reklam amacı gütmez, T.C. Sağlık Bakanlığı yönergeleri ışığında medikal estetik uygulamaları ve lazer epilasyon fiyatlarını belirtmez. Lütfen her türlü uygulama için hekiminize danışınız.';
+    settings?.legalNotice || dict.footer.defaultLegalNotice;
 
   return (
     <footer className="bg-espresso-950 text-peach-100/75 text-sm border-t border-espresso-900 pb-20 lg:pb-0">
@@ -46,29 +54,27 @@ export default function Footer({
             Prof. Dr. Mustafa Özdemir
           </h3>
           <p className="text-xs uppercase tracking-widest text-bronze-400 font-semibold">
-            Dermatoloji Uzmanı
+            {dict.footer.specialtyLabel}
           </p>
           <p className="text-peach-100/70 text-xs leading-relaxed">
-            1995 Cerrahpaşa Tıp mezunu, 2015 Profesör. Klinik dermatoloji, lazer
-            tedavileri, ben taraması ve estetik dermatolojide kanıta dayalı,
-            hasta odaklı tıp yaklaşımı.
+            {dict.footer.brandBio}
           </p>
           <div className="pt-2 flex items-center gap-2 text-xs text-peach-200/80">
-            <ShieldCheck className="w-4 h-4 text-emerald-500" />
-            <span>T.C. Sağlık Bakanlığı Onaylı Muayenehane</span>
+            <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+            <span>{dict.footer.ministryApprovedBadge}</span>
           </div>
         </div>
 
         {/* Categories Column */}
         <div className="space-y-4">
           <h4 className="text-white font-semibold text-sm tracking-wide uppercase">
-            Tedavi Alanları
+            {dict.footer.treatmentsHeading}
           </h4>
           <ul className="space-y-2 text-xs">
             {categories.map((cat) => (
               <li key={cat.id}>
                 <Link
-                  href={`/kategori/${cat.slug}`}
+                  href={localizePath(`/kategori/${cat.slug}`, locale)}
                   className="hover:text-peach-200 transition"
                 >
                   {cat.title}
@@ -76,8 +82,11 @@ export default function Footer({
               </li>
             ))}
             <li>
-              <Link href="/blog" className="hover:text-peach-200 transition">
-                Dermatoloji Blog &amp; Makaleler
+              <Link
+                href={localizePath('/blog', locale)}
+                className="hover:text-peach-200 transition"
+              >
+                {dict.footer.blogLink}
               </Link>
             </li>
           </ul>
@@ -86,27 +95,39 @@ export default function Footer({
         {/* Quick Links Column */}
         <div className="space-y-4">
           <h4 className="text-white font-semibold text-sm tracking-wide uppercase">
-            Kurumsal &amp; Bilgi
+            {dict.footer.corporateHeading}
           </h4>
           <ul className="space-y-2 text-xs">
             <li>
-              <Link href="/#hakkimda" className="hover:text-peach-200 transition">
-                Prof. Dr. Mustafa Özdemir Özgeçmiş
+              <Link
+                href={localizePath('/#hakkimda', locale)}
+                className="hover:text-peach-200 transition"
+              >
+                {dict.footer.cvLink}
               </Link>
             </li>
             <li>
-              <Link href="/#iletisim" className="hover:text-peach-200 transition">
-                Klinik Konumu &amp; Ulaşım
+              <Link
+                href={localizePath('/#iletisim', locale)}
+                className="hover:text-peach-200 transition"
+              >
+                {dict.footer.locationLink}
               </Link>
             </li>
             <li>
-              <Link href="/kvkk" className="hover:text-peach-200 transition">
-                KVKK &amp; Aydınlatma Metni
+              <Link
+                href={localizePath('/kvkk', locale)}
+                className="hover:text-peach-200 transition"
+              >
+                {dict.footer.kvkkLink}
               </Link>
             </li>
             <li>
-              <Link href="/kvkk" className="hover:text-peach-200 transition">
-                Çerez Politikası
+              <Link
+                href={localizePath('/kvkk', locale)}
+                className="hover:text-peach-200 transition"
+              >
+                {dict.footer.cookieLink}
               </Link>
             </li>
           </ul>
@@ -115,7 +136,7 @@ export default function Footer({
         {/* Contact Column */}
         <div className="space-y-4">
           <h4 className="text-white font-semibold text-sm tracking-wide uppercase">
-            İletişim &amp; Randevu
+            {dict.footer.contactHeading}
           </h4>
           <div className="space-y-3 text-xs">
             <div className="flex items-start gap-2.5">
@@ -126,6 +147,7 @@ export default function Footer({
               <Phone className="w-4 h-4 text-bronze-400 shrink-0" />
               <TrackedPhoneLink
                 phone={phone}
+                ariaSuffix={dict.buttons.phoneAriaSuffix}
                 className="hover:text-white transition"
               />
             </div>
@@ -134,13 +156,18 @@ export default function Footer({
                 <Phone className="w-4 h-4 text-bronze-400 shrink-0" />
                 <TrackedPhoneLink
                   phone={secondPhone}
+                  ariaSuffix={dict.buttons.phoneAriaSuffix}
                   className="hover:text-white transition"
                 />
               </div>
             )}
             <div className="flex items-center gap-2.5">
               <Mail className="w-4 h-4 text-bronze-400 shrink-0" />
-              <a href={`mailto:${email}`} className="hover:text-white transition">
+              <a
+                href={`mailto:${email}`}
+                dir="ltr"
+                className="hover:text-white transition"
+              >
                 {email}
               </a>
             </div>
@@ -154,14 +181,14 @@ export default function Footer({
         {/* Legal Notice Column */}
         <div className="space-y-4 md:col-span-2 lg:col-span-1">
           <h4 className="text-white font-semibold text-sm tracking-wide uppercase">
-            Bilgilendirme
+            {dict.footer.noticeHeading}
           </h4>
           <p className="text-peach-100/70 text-xs leading-relaxed">
             {legalNotice}
           </p>
           {formattedLastUpdated && effectiveLastUpdated && (
             <p className="pt-2.5 border-t border-espresso-800/80 text-[11px] text-bronze-400/85">
-              Son Güncellenme Tarihi:{' '}
+              {dict.footer.lastUpdatedLabel}:{' '}
               <time
                 dateTime={effectiveLastUpdated.toISOString()}
                 className="text-peach-100/85 font-medium"
@@ -177,10 +204,11 @@ export default function Footer({
       <div className="bg-espresso-900/90 border-t border-espresso-800 py-5">
         <div className="max-w-7xl mx-auto px-6 text-[11px] text-peach-100/60 flex flex-col sm:flex-row justify-between items-center gap-2">
           <span>
-            © {currentYear} Prof. Dr. Mustafa Özdemir. Tüm Hakları Saklıdır.
+            © {currentYear} Prof. Dr. Mustafa Özdemir.{' '}
+            {dict.footer.copyrightRights}
           </span>
           <span className="text-bronze-400/70">
-            Ataköy Towers, Bakırköy / İstanbul • Web Yazılım:{' '}
+            {dict.footer.locationPrefix}{' '}
             <a
               href="https://gokdenizayrilmis.com"
               target="_blank"
