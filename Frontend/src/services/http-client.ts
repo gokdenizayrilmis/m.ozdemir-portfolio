@@ -98,6 +98,10 @@ class HttpClient {
         signal: controller.signal,
       });
 
+      if (res.status === 429) {
+        return null;
+      }
+
       if (!res.ok) {
         this.clearSession();
         return null;
@@ -146,6 +150,11 @@ class HttpClient {
       const token = this.getAccessToken();
       if (token && !headers.has('Authorization')) {
         headers.set('Authorization', `Bearer ${token}`);
+      }
+    } else {
+      const internalApiKey = process.env.INTERNAL_API_KEY?.trim();
+      if (internalApiKey && !headers.has('X-Internal-Api-Key')) {
+        headers.set('X-Internal-Api-Key', internalApiKey);
       }
     }
 

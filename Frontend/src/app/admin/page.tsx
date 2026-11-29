@@ -289,12 +289,12 @@ export default function AdminOverviewDashboard() {
 
   const handleExportCsv = async () => {
     setExporting(true);
-    const ok = await leadService.downloadCsv(range);
+    const res = await leadService.downloadCsv(range);
     setExporting(false);
-    if (ok) {
-      showToast('Excel (.xlsx) dönüşüm raporu indirildi.', 'success');
+    if (res.isSuccess) {
+      showToast(res.message || 'Excel (.xlsx) dönüşüm raporu indirildi.', 'success');
     } else {
-      showToast('Excel raporu indirilirken bir hata oluştu.', 'error');
+      showToast(res.message || 'Excel raporu indirilirken bir hata oluştu.', 'error');
     }
   };
 

@@ -1,5 +1,7 @@
 using System.IO.Compression;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using Clinic.Application;
@@ -14,6 +16,9 @@ using Microsoft.AspNetCore.ResponseCompression;
 
 const string NextJsCorsPolicy = "NextJsCorsPolicy";
 
+// Local geliştirme için varsa .env dosyasını yükle (Render/OS ortam değişkenleri her zaman önceliklidir)
+LoadDotEnvIfExists();
+
 var builder = WebApplication.CreateBuilder(args);
 
 // 1. Add Onion Architecture Layer Services
@@ -27,7 +32,9 @@ builder.Services.AddOpenApi();
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
+    // Render tek katmanlı reverse proxy arkasında çalıştığı için ForwardLimit = 1 kullanılır.
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
     options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
 });
@@ -55,6 +62,8 @@ var jsonErrorOptions = new JsonSerializerOptions
     PropertyNamingPolicy = JsonNamingPolicy.CamelCase
 };
 
+var internalSsrApiKey = builder.Configuration["RateLimitSettings:InternalSsrApiKey"];
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -72,23 +81,30 @@ builder.Services.AddRateLimiter(options =>
         await context.HttpContext.Response.WriteAsync(json, cancellationToken);
     };
 
-    // Global safety umbrella: 200 req/min per IP across the entire API
+    // Global safety umbrella: 200 req/min per IP across the entire API (bypassed for verified Next.js SSR GET/HEAD reads)
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
-        RateLimitPartition.GetFixedWindowLimiter(
+    {
+        if (IsTrustedInternalSsrRead(httpContext, internalSsrApiKey))
+        {
+            return RateLimitPartition.GetNoLimiter("internal-ssr");
+        }
+
+        return RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: GetClientIpKey(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 200,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
-            }));
+            });
+    });
 
     options.AddPolicy(RateLimitPolicies.AuthLogin, httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: GetClientIpKey(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 10,
+                PermitLimit = 5,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
@@ -98,7 +114,7 @@ builder.Services.AddRateLimiter(options =>
             partitionKey: GetClientIpKey(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 30,
+                PermitLimit = 15,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
@@ -118,14 +134,20 @@ builder.Services.AddRateLimiter(options =>
             partitionKey: GetClientIpKey(httpContext),
             factory: _ => new SlidingWindowRateLimiterOptions
             {
-                PermitLimit = 20,
+                PermitLimit = 8,
                 Window = TimeSpan.FromMinutes(1),
                 SegmentsPerWindow = 4,
                 QueueLimit = 0
             }));
 
     options.AddPolicy(RateLimitPolicies.PublicRead, httpContext =>
-        RateLimitPartition.GetSlidingWindowLimiter(
+    {
+        if (IsTrustedInternalSsrRead(httpContext, internalSsrApiKey))
+        {
+            return RateLimitPartition.GetNoLimiter("internal-ssr");
+        }
+
+        return RateLimitPartition.GetSlidingWindowLimiter(
             partitionKey: GetClientIpKey(httpContext),
             factory: _ => new SlidingWindowRateLimiterOptions
             {
@@ -133,7 +155,8 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(1),
                 SegmentsPerWindow = 4,
                 QueueLimit = 0
-            }));
+            });
+    });
 
     options.AddPolicy(RateLimitPolicies.AdminRead, httpContext =>
         RateLimitPartition.GetSlidingWindowLimiter(
@@ -152,6 +175,17 @@ builder.Services.AddRateLimiter(options =>
             factory: _ => new SlidingWindowRateLimiterOptions
             {
                 PermitLimit = 25,
+                Window = TimeSpan.FromMinutes(1),
+                SegmentsPerWindow = 4,
+                QueueLimit = 0
+            }));
+
+    options.AddPolicy(RateLimitPolicies.AdminMediaUpload, httpContext =>
+        RateLimitPartition.GetSlidingWindowLimiter(
+            partitionKey: GetAdminOrIpKey(httpContext),
+            factory: _ => new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = 15,
                 Window = TimeSpan.FromMinutes(1),
                 SegmentsPerWindow = 4,
                 QueueLimit = 0
@@ -199,14 +233,9 @@ var allowedOrigins = configuredOriginsList
     .Distinct(StringComparer.OrdinalIgnoreCase)
     .ToArray();
 
-if (allowedOrigins.Length == 0)
+if (allowedOrigins.Length == 0 && builder.Environment.IsDevelopment())
 {
-    allowedOrigins = new[]
-    {
-        "http://localhost:3000",
-        "https://drmustafaozdemir.com",
-        "https://www.drmustafaozdemir.com"
-    };
+    allowedOrigins = new[] { "http://localhost:3000" };
 }
 
 builder.Services.AddCors(options =>
@@ -278,4 +307,88 @@ static string GetAdminOrIpKey(HttpContext context)
     return !string.IsNullOrWhiteSpace(userId)
         ? $"user:{userId}"
         : $"ip:{GetClientIpKey(context)}";
+}
+
+static bool IsTrustedInternalSsrRead(HttpContext context, string? configuredKey)
+{
+    if (string.IsNullOrWhiteSpace(configuredKey))
+    {
+        return false;
+    }
+
+    if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
+    {
+        return false;
+    }
+
+    if (!context.Request.Headers.TryGetValue("X-Internal-Api-Key", out var providedValues))
+    {
+        return false;
+    }
+
+    var providedKey = providedValues.ToString();
+    if (string.IsNullOrEmpty(providedKey))
+    {
+        return false;
+    }
+
+    var expectedBytes = Encoding.UTF8.GetBytes(configuredKey);
+    var providedBytes = Encoding.UTF8.GetBytes(providedKey);
+
+    return expectedBytes.Length == providedBytes.Length &&
+           CryptographicOperations.FixedTimeEquals(expectedBytes, providedBytes);
+}
+
+static void LoadDotEnvIfExists()
+{
+    var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
+    string? envFilePath = null;
+
+    // Çalışma dizininden yukarı doğru en fazla 3 seviye bakarak .env dosyasını bul (Clinic.WebAPI -> Presentation -> Backend)
+    for (var depth = 0; depth < 4 && dir is not null; depth++)
+    {
+        var candidate = Path.Combine(dir.FullName, ".env");
+        if (File.Exists(candidate))
+        {
+            envFilePath = candidate;
+            break;
+        }
+        dir = dir.Parent;
+    }
+
+    if (envFilePath is null)
+    {
+        return;
+    }
+
+    foreach (var rawLine in File.ReadAllLines(envFilePath))
+    {
+        var line = rawLine.Trim();
+        if (string.IsNullOrEmpty(line) || line.StartsWith('#'))
+        {
+            continue;
+        }
+
+        var separatorIndex = line.IndexOf('=');
+        if (separatorIndex <= 0)
+        {
+            continue;
+        }
+
+        var key = line[..separatorIndex].Trim();
+        var value = line[(separatorIndex + 1)..].Trim();
+
+        if (value.Length >= 2 &&
+            ((value.StartsWith('"') && value.EndsWith('"')) ||
+             (value.StartsWith('\'') && value.EndsWith('\''))))
+        {
+            value = value[1..^1];
+        }
+
+        // Gerçek sistem / Render ortam değişkenlerini asla ezme
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(key)))
+        {
+            Environment.SetEnvironmentVariable(key, value);
+        }
+    }
 }

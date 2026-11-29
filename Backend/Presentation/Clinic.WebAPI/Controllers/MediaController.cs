@@ -10,7 +10,6 @@ namespace Clinic.WebAPI.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-[EnableRateLimiting(RateLimitPolicies.AdminHeavy)]
 public class MediaController : ControllerBase
 {
     private readonly IImageStorageService _imageStorageService;
@@ -26,6 +25,7 @@ public class MediaController : ControllerBase
     }
 
     [HttpPost("upload")]
+    [EnableRateLimiting(RateLimitPolicies.AdminMediaUpload)]
     [RequestSizeLimit(10 * 1024 * 1024)] // 10 MB
     public async Task<IActionResult> UploadImage(
         [FromForm] IFormFile file,
@@ -55,6 +55,7 @@ public class MediaController : ControllerBase
     }
 
     [HttpDelete]
+    [EnableRateLimiting(RateLimitPolicies.AdminWrite)]
     public async Task<IActionResult> DeleteImage(
         [FromQuery] string? fileUrl = null,
         [FromQuery] string? imageUrl = null,

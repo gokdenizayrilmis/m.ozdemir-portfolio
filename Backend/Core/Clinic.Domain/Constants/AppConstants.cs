@@ -32,6 +32,7 @@ public static class RateLimitPolicies
     public const string PublicRead = "public-read";
     public const string AdminRead = "admin-read";
     public const string AdminWrite = "admin-write";
+    public const string AdminMediaUpload = "admin-media-upload";
     public const string AdminHeavy = "admin-heavy";
 }
 

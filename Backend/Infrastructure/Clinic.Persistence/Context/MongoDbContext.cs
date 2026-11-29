@@ -19,10 +19,19 @@ public class MongoDbContext
 
     public MongoDbContext(IOptions<MongoDbSettings> settings)
     {
+        var mongoSettings = settings.Value;
+        if (string.IsNullOrWhiteSpace(mongoSettings.ConnectionString) ||
+            string.IsNullOrWhiteSpace(mongoSettings.DatabaseName))
+        {
+            throw new InvalidOperationException(
+                "MongoDbSettings:ConnectionString ve MongoDbSettings:DatabaseName yapılandırılmalıdır " +
+                "(MongoDbSettings__ConnectionString / MongoDbSettings__DatabaseName).");
+        }
+
         RegisterClassMaps();
 
-        var client = new MongoClient(settings.Value.ConnectionString);
-        _database = client.GetDatabase(settings.Value.DatabaseName);
+        var client = new MongoClient(mongoSettings.ConnectionString);
+        _database = client.GetDatabase(mongoSettings.DatabaseName);
     }
 
     public IMongoCollection<Category> Categories => _database.GetCollection<Category>(MongoCollectionNames.Categories);

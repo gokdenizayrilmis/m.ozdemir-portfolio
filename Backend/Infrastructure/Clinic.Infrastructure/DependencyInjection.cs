@@ -20,6 +20,19 @@ public static class DependencyInjection
 
         var jwtSettings = configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>() ?? new JwtSettings();
 
+        if (string.IsNullOrWhiteSpace(jwtSettings.SecretKey) || Encoding.UTF8.GetByteCount(jwtSettings.SecretKey) < 32)
+        {
+            throw new InvalidOperationException(
+                "JwtSettings:SecretKey yapılandırılmamış veya en az 32 byte uzunluğunda değil. " +
+                "Lütfen JwtSettings__SecretKey ortam değişkenini (veya local Backend/.env dosyasını) tanımlayın.");
+        }
+
+        if (string.IsNullOrWhiteSpace(jwtSettings.Issuer) || string.IsNullOrWhiteSpace(jwtSettings.Audience))
+        {
+            throw new InvalidOperationException(
+                "JwtSettings:Issuer ve JwtSettings:Audience yapılandırılmalıdır (JwtSettings__Issuer / JwtSettings__Audience).");
+        }
+
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddScoped<IImageStorageService, LocalFileStorageService>();
