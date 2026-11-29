@@ -1,9 +1,23 @@
-const TURKISH_DATE_FORMATTER = new Intl.DateTimeFormat('tr-TR', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'Europe/Istanbul',
-});
+const DATE_FORMATTERS: Record<'tr' | 'en' | 'ar', Intl.DateTimeFormat> = {
+  tr: new Intl.DateTimeFormat('tr-TR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/Istanbul',
+  }),
+  en: new Intl.DateTimeFormat('en-US', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/Istanbul',
+  }),
+  ar: new Intl.DateTimeFormat('ar-u-ca-gregory', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/Istanbul',
+  }),
+};
 
 export interface TimestampedEntity {
   createdAt?: string | null;
@@ -58,8 +72,16 @@ export function getLatestUpdatedAt(
   return latest;
 }
 
-export function formatTurkishDate(value?: Date | string | null): string | null {
+export function formatLocalizedDate(
+  value?: Date | string | null,
+  locale: 'tr' | 'en' | 'ar' = 'tr'
+): string | null {
   const date = parseValidDate(value);
   if (!date) return null;
-  return TURKISH_DATE_FORMATTER.format(date);
+  const formatter = DATE_FORMATTERS[locale] ?? DATE_FORMATTERS.tr;
+  return formatter.format(date);
+}
+
+export function formatTurkishDate(value?: Date | string | null): string | null {
+  return formatLocalizedDate(value, 'tr');
 }

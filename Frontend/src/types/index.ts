@@ -15,9 +15,17 @@ export interface SeoMetadata {
   schemaType: string;
 }
 
+export type SupportedTranslationLocale = 'en' | 'ar';
+
 export interface FaqItem {
   question: string;
   answer: string;
+}
+
+export interface CategoryTranslation {
+  title: string;
+  description: string;
+  seo?: SeoMetadata;
 }
 
 export interface Category {
@@ -27,8 +35,17 @@ export interface Category {
   description: string;
   displayOrder: number;
   seo: SeoMetadata;
+  translations?: Partial<Record<SupportedTranslationLocale, CategoryTranslation>>;
   createdAt: string;
   updatedAt?: string;
+}
+
+export interface TreatmentTranslation {
+  title: string;
+  summary: string;
+  htmlContent: string;
+  faqs: FaqItem[];
+  seo: SeoMetadata;
 }
 
 export interface Treatment {
@@ -44,8 +61,17 @@ export interface Treatment {
   isPublished: boolean;
   faqs: FaqItem[];
   seo: SeoMetadata;
+  translations?: Partial<Record<SupportedTranslationLocale, TreatmentTranslation>>;
   createdAt: string;
   updatedAt?: string;
+}
+
+export interface BlogPostTranslation {
+  title: string;
+  summary: string;
+  htmlContent: string;
+  tags: string[];
+  seo: SeoMetadata;
 }
 
 export interface BlogPost {
@@ -60,6 +86,7 @@ export interface BlogPost {
   isPublished: boolean;
   tags: string[];
   seo: SeoMetadata;
+  translations?: Partial<Record<SupportedTranslationLocale, BlogPostTranslation>>;
   createdAt: string;
   updatedAt?: string;
 }
@@ -70,6 +97,12 @@ export interface SocialMediaLinks {
   youTube?: string;
   linkedIn?: string;
   twitter?: string;
+}
+
+export interface SiteSettingsTranslation {
+  clinicName: string;
+  workingHours: string;
+  legalNotice: string;
 }
 
 export interface SiteSettings {
@@ -85,6 +118,7 @@ export interface SiteSettings {
   googleTagManagerId?: string;
   googleAnalyticsId?: string;
   legalNotice: string;
+  translations?: Partial<Record<SupportedTranslationLocale, SiteSettingsTranslation>>;
   createdAt: string;
   updatedAt?: string;
 }
