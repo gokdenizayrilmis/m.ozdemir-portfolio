@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { LOCALES } from '@/i18n/config';
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 20;
@@ -119,8 +120,16 @@ export async function POST(request: NextRequest) {
     for (const path of validPaths) {
       if (path === '/') {
         revalidatePath('/', 'layout');
+        for (const loc of LOCALES) {
+          revalidatePath(`/${loc}`, 'layout');
+        }
+        continue;
       }
+
       revalidatePath(path);
+      for (const loc of LOCALES) {
+        revalidatePath(`/${loc}${path}`);
+      }
     }
 
     return NextResponse.json({

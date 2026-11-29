@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, m } from 'motion/react';
 import { authService, settingsService } from '@/services';
-import { SiteSettings } from '@/types';
+import { SiteSettings, SiteSettingsTranslation, SupportedTranslationLocale } from '@/types';
 import { SETTINGS_SUB_ITEMS } from '@/components/admin/AdminSidebar';
 import { useAdminToast } from '@/components/admin/AdminToast';
 import {
@@ -25,6 +25,9 @@ function AdminSettingsContent() {
   const activeTab = searchParams.get('tab') || 'contact';
 
   const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const [activeSettingsLang, setActiveSettingsLang] = useState<
+    'tr' | SupportedTranslationLocale
+  >('tr');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -50,6 +53,29 @@ function AdminSettingsContent() {
 
   const handleTabChange = (tab: string) => {
     router.replace(`/admin/settings?tab=${tab}`, { scroll: false });
+  };
+
+  const updateSettingsTranslation = (
+    lang: SupportedTranslationLocale,
+    patch: Partial<SiteSettingsTranslation>
+  ) => {
+    if (!settings) return;
+    const currentMap = settings.translations ?? {};
+    const current = currentMap[lang] ?? {
+      clinicName: '',
+      workingHours: '',
+      legalNotice: '',
+    };
+    setSettings({
+      ...settings,
+      translations: {
+        ...currentMap,
+        [lang]: {
+          ...current,
+          ...patch,
+        },
+      },
+    });
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -215,14 +241,49 @@ function AdminSettingsContent() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Klinik Adı
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-semibold text-slate-700">
+                    Klinik Adı ({activeSettingsLang.toUpperCase()})
+                  </label>
+                  <div className="inline-flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-[10px] font-bold">
+                    {(['tr', 'en', 'ar'] as const).map((lang) => (
+                      <button
+                        key={lang}
+                        type="button"
+                        onClick={() => setActiveSettingsLang(lang)}
+                        className={`px-2 py-0.5 rounded-md transition ${
+                          activeSettingsLang === lang
+                            ? 'bg-slate-900 text-white'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {lang.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <input
                   type="text"
-                  value={settings.clinicName}
-                  onChange={(e) =>
-                    setSettings({ ...settings, clinicName: e.target.value })
+                  dir={activeSettingsLang === 'ar' ? 'rtl' : 'ltr'}
+                  value={
+                    activeSettingsLang === 'tr'
+                      ? settings.clinicName
+                      : settings.translations?.[activeSettingsLang]?.clinicName ||
+                        ''
+                  }
+                  onChange={(e) => {
+                    if (activeSettingsLang === 'tr') {
+                      setSettings({ ...settings, clinicName: e.target.value });
+                    } else {
+                      updateSettingsTranslation(activeSettingsLang, {
+                        clinicName: e.target.value,
+                      });
+                    }
+                  }}
+                  placeholder={
+                    activeSettingsLang === 'tr'
+                      ? ''
+                      : `${activeSettingsLang.toUpperCase()} klinik adı (opsiyonel)`
                   }
                   className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                 />
@@ -295,15 +356,33 @@ function AdminSettingsContent() {
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Çalışma Saatleri
+                  Çalışma Saatleri ({activeSettingsLang.toUpperCase()})
                 </label>
                 <input
                   type="text"
-                  value={settings.workingHours || ''}
-                  onChange={(e) =>
-                    setSettings({ ...settings, workingHours: e.target.value })
+                  dir={activeSettingsLang === 'ar' ? 'rtl' : 'ltr'}
+                  value={
+                    activeSettingsLang === 'tr'
+                      ? settings.workingHours || ''
+                      : settings.translations?.[activeSettingsLang]
+                          ?.workingHours || ''
                   }
-                  placeholder="Pazartesi - Cumartesi: 09:30 - 19:00"
+                  onChange={(e) => {
+                    if (activeSettingsLang === 'tr') {
+                      setSettings({ ...settings, workingHours: e.target.value });
+                    } else {
+                      updateSettingsTranslation(activeSettingsLang, {
+                        workingHours: e.target.value,
+                      });
+                    }
+                  }}
+                  placeholder={
+                    activeSettingsLang === 'en'
+                      ? 'Monday - Saturday: 09:30 - 19:00'
+                      : activeSettingsLang === 'ar'
+                        ? 'الاثنين - السبت: 09:30 - 19:00'
+                        : 'Pazartesi - Cumartesi: 09:30 - 19:00'
+                  }
                   className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                 />
               </div>
@@ -450,14 +529,50 @@ function AdminSettingsContent() {
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
-                T.C. Sağlık Bakanlığı Yasal Bilgilendirme Metni (Footer)
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block font-semibold text-slate-700">
+                  T.C. Sağlık Bakanlığı Yasal Bilgilendirme Metni (Footer —{' '}
+                  {activeSettingsLang.toUpperCase()})
+                </label>
+                <div className="inline-flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-[10px] font-bold">
+                  {(['tr', 'en', 'ar'] as const).map((lang) => (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() => setActiveSettingsLang(lang)}
+                      className={`px-2 py-0.5 rounded-md transition ${
+                        activeSettingsLang === lang
+                          ? 'bg-slate-900 text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {lang.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <textarea
                 rows={3}
-                value={settings.legalNotice || ''}
-                onChange={(e) =>
-                  setSettings({ ...settings, legalNotice: e.target.value })
+                dir={activeSettingsLang === 'ar' ? 'rtl' : 'ltr'}
+                value={
+                  activeSettingsLang === 'tr'
+                    ? settings.legalNotice || ''
+                    : settings.translations?.[activeSettingsLang]?.legalNotice ||
+                      ''
+                }
+                onChange={(e) => {
+                  if (activeSettingsLang === 'tr') {
+                    setSettings({ ...settings, legalNotice: e.target.value });
+                  } else {
+                    updateSettingsTranslation(activeSettingsLang, {
+                      legalNotice: e.target.value,
+                    });
+                  }
+                }}
+                placeholder={
+                  activeSettingsLang === 'tr'
+                    ? ''
+                    : `${activeSettingsLang.toUpperCase()} yasal bilgilendirme metni (boşsa varsayılan çeviri gösterilir)`
                 }
                 className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 resize-none"
               />

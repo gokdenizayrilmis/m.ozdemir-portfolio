@@ -1,0 +1,153 @@
+import { Suspense } from 'react';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import '../globals.css';
+import Header from '@/components/public/Header';
+import Footer from '@/components/public/Footer';
+import StickyMobileBar from '@/components/public/StickyMobileBar';
+import JsonLdSchema from '@/components/public/JsonLdSchema';
+import UtmInitializer from '@/components/public/UtmInitializer';
+import AnalyticsScripts from '@/components/public/AnalyticsScripts';
+import MotionProvider from '@/components/public/MotionProvider';
+import { SITE_URL } from '@/constants/api-endpoints';
+import {
+  blogService,
+  categoryService,
+  settingsService,
+  treatmentService,
+} from '@/services';
+import { getLatestUpdatedAt } from '@/utils/date';
+import {
+  getDictionary,
+  getDirection,
+  getLanguageAlternates,
+  isValidLocale,
+  LOCALE_META,
+  LOCALES,
+} from '@/i18n';
+import {
+  resolveLocalizedBlog,
+  resolveLocalizedCategory,
+  resolveLocalizedSettings,
+  resolveLocalizedTreatment,
+} from '@/i18n/localize-entities';
+
+interface LocaleLayoutProps {
+  children: React.ReactNode;
+  params: Promise<{ locale: string }>;
+}
+
+export function generateStaticParams() {
+  return LOCALES.map((locale) => ({ locale }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const effectiveLocale = isValidLocale(locale) ? locale : 'tr';
+  const dict = getDictionary(effectiveLocale);
+  const siteUrl = SITE_URL.replace(/\/$/, '');
+
+  return {
+    metadataBase: new URL(siteUrl),
+    title: {
+      default: dict.meta.defaultTitle,
+      template: dict.meta.titleTemplate,
+    },
+    description: dict.meta.defaultDescription,
+    alternates: getLanguageAlternates('/', effectiveLocale, siteUrl),
+  };
+}
+
+export default async function LocalePublicLayout({
+  children,
+  params,
+}: LocaleLayoutProps) {
+  const { locale } = await params;
+  if (!isValidLocale(locale)) {
+    notFound();
+  }
+
+  const dict = getDictionary(locale);
+  const dir = getDirection(locale);
+  const meta = LOCALE_META[locale];
+
+  const [rawCategories, rawTreatments, rawBlogs, rawSettings] =
+    await Promise.all([
+      categoryService.getAll(),
+      treatmentService.getAll(),
+      blogService.getAll(),
+      settingsService.getSettings(),
+    ]);
+
+  const categories = rawCategories.map((c) =>
+    resolveLocalizedCategory(c, locale, dict)
+  );
+  const treatments = rawTreatments.map((t) =>
+    resolveLocalizedTreatment(t, locale)
+  );
+  const blogs = rawBlogs.map((b) => resolveLocalizedBlog(b, locale));
+  const settings = resolveLocalizedSettings(rawSettings, locale, dict);
+
+  const phone = settings?.phoneNumbers?.[0] || '+90 552 265 64 36';
+  const whatsappNumber = settings?.whatsAppNumber || '905522656436';
+  const siteLastUpdatedAt =
+    getLatestUpdatedAt([
+      rawSettings,
+      ...rawCategories,
+      ...rawTreatments,
+      ...rawBlogs,
+    ])?.toISOString() ?? null;
+
+  return (
+    <html lang={meta.htmlLang} dir={dir}>
+      {locale === 'ar' && (
+        <head>
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link
+            rel="preconnect"
+            href="https://fonts.gstatic.com"
+            crossOrigin="anonymous"
+          />
+          <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+          />
+        </head>
+      )}
+      <body className="min-h-screen flex flex-col selection:bg-amber-100 selection:text-amber-900 font-sans">
+        <MotionProvider>
+          <Suspense fallback={null}>
+            <AnalyticsScripts
+              gtmId={settings?.googleTagManagerId}
+              ga4Id={settings?.googleAnalyticsId}
+            />
+          </Suspense>
+          <UtmInitializer />
+          <JsonLdSchema type="Clinic" settings={settings} locale={locale} />
+          <Header
+            categories={categories}
+            treatments={treatments}
+            settings={settings}
+            locale={locale}
+          />
+          <main className="flex-grow pt-20 lg:pt-[84px]">{children}</main>
+          <Footer
+            categories={categories}
+            settings={settings}
+            lastUpdatedAt={siteLastUpdatedAt}
+            locale={locale}
+          />
+          <StickyMobileBar
+            phone={phone}
+            whatsappNumber={whatsappNumber}
+            locale={locale}
+          />
+        </MotionProvider>
+      </body>
+    </html>
+  );
+}

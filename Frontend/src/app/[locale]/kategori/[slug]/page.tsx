@@ -5,55 +5,77 @@ import { SITE_URL } from '@/constants/api-endpoints';
 import { categoryService, treatmentService } from '@/services';
 import TreatmentCard from '@/components/public/TreatmentCard';
 import { ChevronRight } from 'lucide-react';
+import {
+  DEFAULT_LOCALE,
+  getDictionary,
+  getLanguageAlternates,
+  isValidLocale,
+  localizePath,
+} from '@/i18n';
+import {
+  resolveLocalizedCategory,
+  resolveLocalizedTreatment,
+} from '@/i18n/localize-entities';
 
 interface PageProps {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ locale: string; slug: string }>;
 }
 
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const category = await categoryService.getBySlug(slug);
+  const { locale: rawLocale, slug } = await params;
+  const locale = isValidLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+  const dict = getDictionary(locale);
+  const rawCategory = await categoryService.getBySlug(slug);
 
-  if (!category) {
+  if (!rawCategory) {
     return {
-      title: 'Kategori Bulunamadı',
-      description: 'İlgili dermatoloji kategorisi bulunamadı.',
+      title: dict.categoryDetail.notFoundTitle,
+      description: dict.categoryDetail.notFoundDesc,
     };
   }
 
+  const category = resolveLocalizedCategory(rawCategory, locale, dict);
   const title =
     category.seo?.metaTitle ||
-    `${category.title} Tedavileri | Prof. Dr. Mustafa Özdemir`;
+    `${category.title} ${dict.categoryDetail.treatmentsMetaSuffix} | Prof. Dr. Mustafa Özdemir`;
   const description = category.seo?.metaDescription || category.description;
+  const alternates = getLanguageAlternates(
+    `/kategori/${category.slug}`,
+    locale,
+    SITE_URL
+  );
 
   return {
     title,
     description,
     keywords: category.seo?.focusKeywords?.join(', '),
     alternates: {
-      canonical:
-        category.seo?.canonicalUrl?.trim() ||
-        `${SITE_URL}/kategori/${category.slug}`,
+      canonical: category.seo?.canonicalUrl?.trim() || alternates.canonical,
+      languages: alternates.languages,
     },
   };
 }
 
 export default async function CategoryDetailPage({ params }: PageProps) {
-  const { slug } = await params;
-  const [category, treatments] = await Promise.all([
+  const { locale: rawLocale, slug } = await params;
+  const locale = isValidLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+  const dict = getDictionary(locale);
+
+  const [rawCategory, rawTreatments] = await Promise.all([
     categoryService.getBySlug(slug),
     treatmentService.getAll(slug),
   ]);
 
-  if (!category) {
+  if (!rawCategory) {
     notFound();
   }
 
-  const sortedTreatments = [...treatments].sort(
-    (a, b) => (a.displayOrder || 0) - (b.displayOrder || 0)
-  );
+  const category = resolveLocalizedCategory(rawCategory, locale, dict);
+  const sortedTreatments = rawTreatments
+    .map((t) => resolveLocalizedTreatment(t, locale))
+    .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
 
   return (
     <div className="bg-clinic-canvas min-h-screen py-8 sm:py-14">
@@ -63,22 +85,25 @@ export default async function CategoryDetailPage({ params }: PageProps) {
           aria-label="Breadcrumb"
           className="flex items-center gap-2 text-xs text-espresso-800/65 font-medium"
         >
-          <Link href="/" className="hover:text-bronze-700 transition">
-            Ana Sayfa
+          <Link
+            href={localizePath('/', locale)}
+            className="hover:text-bronze-700 transition"
+          >
+            {dict.categoryDetail.home}
           </Link>
-          <ChevronRight className="w-3.5 h-3.5 text-bronze-400" />
+          <ChevronRight className="w-3.5 h-3.5 text-bronze-400 rtl:rotate-180" />
           <span className="text-espresso-900 font-semibold">
             {category.title}
           </span>
         </nav>
 
-        {/* Centered Category Heading (Matching Reference Design) */}
+        {/* Centered Category Heading */}
         <div className="text-center max-w-3xl mx-auto space-y-3.5">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-peach-50 border border-peach-200 text-espresso-800 text-xs font-bold shadow-sm">
-            <span>Klinik Uzmanlık Alanı</span>
+            <span>{dict.categoryDetail.badge}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-sans font-extrabold tracking-tight text-espresso-900 leading-tight">
-            {category.title} Tedavilerimiz — Modern Yöntemler ve Kişiselleştirilmiş Çözümler
+            {category.title} {dict.categoryDetail.titleSuffix}
           </h1>
           <div className="w-14 h-1 bg-bronze-600 rounded-full mx-auto" />
           <p className="text-espresso-800/80 text-xs sm:text-base leading-relaxed pt-1">
@@ -89,12 +114,12 @@ export default async function CategoryDetailPage({ params }: PageProps) {
         {/* 4-Column Visual Treatments Grid */}
         {sortedTreatments.length === 0 ? (
           <div className="bg-white p-12 text-center rounded-3xl border border-bronze-200/80 text-sm text-espresso-800/70">
-            Bu kategoride henüz yayınlanmış tedavi bulunmamaktadır.
+            {dict.categoryDetail.emptyState}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
             {sortedTreatments.map((t) => (
-              <TreatmentCard key={t.id} treatment={t} />
+              <TreatmentCard key={t.id} treatment={t} locale={locale} />
             ))}
           </div>
         )}
