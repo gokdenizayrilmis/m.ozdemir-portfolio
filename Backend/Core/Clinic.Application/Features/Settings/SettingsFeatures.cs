@@ -76,7 +76,7 @@ public class UpdateSiteSettingsCommandHandler : IRequestHandler<UpdateSiteSettin
         current.UpdatedAt = DateTime.UtcNow;
 
         await _repository.UpdateSettingsAsync(current, cancellationToken);
-        await _revalidationService.RevalidatePathsAsync(new[] { "/", "/hakkimizda", "/blog", "/kvkk" }, cancellationToken);
+        await _revalidationService.RevalidatePathsAsync(new[] { "/", "/blog", "/kvkk" }, cancellationToken);
 
         return Result<SiteSettings>.Success(current, "Klinik ayarları başarıyla güncellendi.");
     }

@@ -50,7 +50,6 @@ public static class ReservedSlugs
         "api",
         "blog",
         "blogs",
-        "hakkimizda",
         "kategori",
         "kvkk",
         "iletisim",
