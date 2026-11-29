@@ -1,5 +1,6 @@
 import { SITE_URL } from '@/constants/api-endpoints';
 import { FaqItem, SiteSettings, Treatment, BlogPost } from '@/types';
+import { getEffectiveUpdatedAt, parseValidDate } from '@/utils/date';
 
 interface JsonLdProps {
   type: 'Clinic' | 'Treatment' | 'Blog';
@@ -69,12 +70,22 @@ export default function JsonLdSchema({
 
   // 2. Treatment MedicalWebPage Schema
   if (type === 'Treatment' && treatment) {
+    const publishedDate = parseValidDate(treatment.createdAt)?.toISOString();
+    const modifiedDate = getEffectiveUpdatedAt(
+      treatment.createdAt,
+      treatment.updatedAt
+    )?.toISOString();
+
     const treatmentSchema = {
       '@context': 'https://schema.org',
       '@type': 'MedicalWebPage',
       name: treatment.title,
       description: treatment.summary,
       url: `${url}/${treatment.slug}`,
+      ...(publishedDate ? { datePublished: publishedDate } : {}),
+      ...(modifiedDate
+        ? { dateModified: modifiedDate, lastReviewed: modifiedDate }
+        : {}),
       about: {
         '@type': 'MedicalProcedure',
         name: treatment.title,
@@ -106,6 +117,13 @@ export default function JsonLdSchema({
 
   // 4. Blog MedicalScholarlyArticle Schema
   if (type === 'Blog' && blog) {
+    const modifiedDate =
+      getEffectiveUpdatedAt(
+        blog.createdAt,
+        blog.updatedAt,
+        blog.publishedAt
+      )?.toISOString() || blog.publishedAt;
+
     const blogSchema = {
       '@context': 'https://schema.org',
       '@type': 'MedicalScholarlyArticle',
@@ -119,7 +137,8 @@ export default function JsonLdSchema({
         '@id': `${url}/#clinic`,
       },
       datePublished: blog.publishedAt,
-      dateModified: blog.updatedAt || blog.publishedAt,
+      dateModified: modifiedDate,
+      lastReviewed: modifiedDate,
     };
     schemas.push(blogSchema);
   }

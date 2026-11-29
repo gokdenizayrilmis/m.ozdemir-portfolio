@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { SITE_URL } from '@/constants/api-endpoints';
 import { blogService } from '@/services';
+import { formatTurkishDate, getEffectiveUpdatedAt } from '@/utils/date';
 import { ArrowRight, BookOpen } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -52,11 +53,18 @@ export default async function BlogIndexPage() {
                       </span>
                     )}
                     <span className="text-[11px] text-bronze-500">
-                      {new Date(b.publishedAt).toLocaleDateString('tr-TR', {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                      })}
+                      {formatTurkishDate(
+                        getEffectiveUpdatedAt(
+                          b.createdAt,
+                          b.updatedAt,
+                          b.publishedAt
+                        )
+                      ) ||
+                        new Date(b.publishedAt).toLocaleDateString('tr-TR', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                        })}
                     </span>
                   </div>
 

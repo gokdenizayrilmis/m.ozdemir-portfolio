@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { resolveMediaUrl } from '@/utils/cn';
+import { formatTurkishDate, getEffectiveUpdatedAt } from '@/utils/date';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -103,6 +104,11 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
     treatment.coverImageUrl,
     '/uploads/corporate/hero-showroom.jpg'
   );
+  const lastUpdatedDate = getEffectiveUpdatedAt(
+    treatment.createdAt,
+    treatment.updatedAt
+  );
+  const formattedLastUpdated = formatTurkishDate(lastUpdatedDate);
 
   return (
     <div className="bg-clinic-canvas min-h-screen py-8 sm:py-10">
@@ -220,7 +226,7 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
                 whatsappNumber={whatsappNumber}
                 whatsappMessage={whatsappMessage}
                 callLabel="Kliniği Arayın"
-                whatsappLabel="WhatsApp Randevu"
+                whatsappLabel="WhatsApp'tan Ulaşın"
                 layout="stack"
                 sourcePageSlug={`/${treatment.slug}`}
               />
@@ -281,7 +287,7 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
             {/* T.C. Ministry of Health Information Box */}
             <div className="p-5 bg-peach-50/70 border border-peach-200/80 rounded-2xl flex items-start gap-3.5 text-xs text-espresso-800/85 leading-relaxed">
               <ShieldAlert className="w-5 h-5 text-bronze-700 shrink-0 mt-0.5" />
-              <div>
+              <div className="flex-1">
                 <strong className="text-espresso-900">
                   T.C. Sağlık Bakanlığı Bilgilendirmesi:
                 </strong>
@@ -289,6 +295,17 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
                   {settings?.legalNotice ||
                     'Mevzuat gereği sitemizde işlem fiyatları yer almamaktadır. Sayfadaki bilgiler genel bilgilendirme amaçlıdır; kesin tanı ve tedavi için mutlaka doktorunuza başvurunuz.'}
                 </p>
+                {formattedLastUpdated && lastUpdatedDate && (
+                  <p className="mt-2.5 pt-2.5 border-t border-peach-200/80 text-[11px] text-espresso-800/75">
+                    Son Güncellenme Tarihi:{' '}
+                    <time
+                      dateTime={lastUpdatedDate.toISOString()}
+                      className="font-semibold text-espresso-900"
+                    >
+                      {formattedLastUpdated}
+                    </time>
+                  </p>
+                )}
               </div>
             </div>
           </div>

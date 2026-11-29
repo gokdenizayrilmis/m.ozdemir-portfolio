@@ -2,14 +2,28 @@ import Link from 'next/link';
 import { Category, SiteSettings } from '@/types';
 import TrackedPhoneLink from '@/components/public/TrackedPhoneLink';
 import { Phone, Mail, MapPin, Clock, ShieldCheck } from 'lucide-react';
+import {
+  formatTurkishDate,
+  getEffectiveUpdatedAt,
+  parseValidDate,
+} from '@/utils/date';
 
 interface FooterProps {
   categories: Category[];
   settings: SiteSettings | null;
+  lastUpdatedAt?: string | null;
 }
 
-export default function Footer({ categories, settings }: FooterProps) {
+export default function Footer({
+  categories,
+  settings,
+  lastUpdatedAt,
+}: FooterProps) {
   const currentYear = new Date().getFullYear();
+  const effectiveLastUpdated =
+    parseValidDate(lastUpdatedAt) ??
+    getEffectiveUpdatedAt(settings?.createdAt, settings?.updatedAt);
+  const formattedLastUpdated = formatTurkishDate(effectiveLastUpdated);
   const phone = settings?.phoneNumbers?.[0] || '+90 552 265 64 36';
   const secondPhone = settings?.phoneNumbers?.[1] ?? '';
   const email = settings?.email || 'mustafaozdemir@yahoo.com';
@@ -76,7 +90,7 @@ export default function Footer({ categories, settings }: FooterProps) {
           </h4>
           <ul className="space-y-2 text-xs">
             <li>
-              <Link href="/hakkimizda" className="hover:text-peach-200 transition">
+              <Link href="/#hakkimda" className="hover:text-peach-200 transition">
                 Prof. Dr. Mustafa Özdemir Özgeçmiş
               </Link>
             </li>
@@ -145,6 +159,17 @@ export default function Footer({ categories, settings }: FooterProps) {
           <p className="text-peach-100/70 text-xs leading-relaxed">
             {legalNotice}
           </p>
+          {formattedLastUpdated && effectiveLastUpdated && (
+            <p className="pt-2.5 border-t border-espresso-800/80 text-[11px] text-bronze-400/85">
+              Son Güncellenme Tarihi:{' '}
+              <time
+                dateTime={effectiveLastUpdated.toISOString()}
+                className="text-peach-100/85 font-medium"
+              >
+                {formattedLastUpdated}
+              </time>
+            </p>
+          )}
         </div>
       </div>
 

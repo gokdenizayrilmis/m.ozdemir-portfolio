@@ -6,7 +6,14 @@ import { blogService, settingsService } from '@/services';
 import JsonLdSchema from '@/components/public/JsonLdSchema';
 import AppointmentForm from '@/components/public/AppointmentForm';
 import { resolveMediaUrl } from '@/utils/cn';
-import { ChevronRight, Calendar, User, ArrowLeft } from 'lucide-react';
+import { formatTurkishDate, getEffectiveUpdatedAt } from '@/utils/date';
+import {
+  ChevronRight,
+  Calendar,
+  User,
+  ArrowLeft,
+  ShieldAlert,
+} from 'lucide-react';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -65,6 +72,14 @@ export default async function BlogDetailPage({ params }: PageProps) {
     notFound();
   }
 
+  const formattedPublishedAt = formatTurkishDate(blog.publishedAt);
+  const lastUpdatedDate = getEffectiveUpdatedAt(
+    blog.createdAt,
+    blog.updatedAt,
+    blog.publishedAt
+  );
+  const formattedLastUpdated = formatTurkishDate(lastUpdatedDate);
+
   return (
     <div className="bg-clinic-canvas min-h-screen py-8 sm:py-12">
       <JsonLdSchema type="Blog" blog={blog} settings={settings} />
@@ -111,11 +126,12 @@ export default async function BlogDetailPage({ params }: PageProps) {
               <span>•</span>
               <span className="flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-bronze-400" />
-                {new Date(blog.publishedAt).toLocaleDateString('tr-TR', {
-                  year: 'numeric',
-                  month: 'long',
-                  day: 'numeric',
-                })}
+                {formattedPublishedAt ||
+                  new Date(blog.publishedAt).toLocaleDateString('tr-TR', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                  })}
               </span>
             </div>
 
@@ -151,6 +167,31 @@ export default async function BlogDetailPage({ params }: PageProps) {
             </div>
           )}
         </article>
+
+        {/* T.C. Ministry of Health Information Box */}
+        <div className="mt-6 p-5 bg-peach-50/70 border border-peach-200/80 rounded-2xl flex items-start gap-3.5 text-xs text-espresso-800/85 leading-relaxed">
+          <ShieldAlert className="w-5 h-5 text-bronze-700 shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <strong className="text-espresso-900">
+              T.C. Sağlık Bakanlığı Bilgilendirmesi:
+            </strong>
+            <p className="mt-1">
+              {settings?.legalNotice ||
+                'Mevzuat gereği sitemizde işlem fiyatları yer almamaktadır. Sayfadaki bilgiler genel bilgilendirme amaçlıdır; kesin tanı ve tedavi için mutlaka doktorunuza başvurunuz.'}
+            </p>
+            {formattedLastUpdated && lastUpdatedDate && (
+              <p className="mt-2.5 pt-2.5 border-t border-peach-200/80 text-[11px] text-espresso-800/75">
+                Son Güncellenme Tarihi:{' '}
+                <time
+                  dateTime={lastUpdatedDate.toISOString()}
+                  className="font-semibold text-espresso-900"
+                >
+                  {formattedLastUpdated}
+                </time>
+              </p>
+            )}
+          </div>
+        </div>
 
         {/* Bottom Appointment CTA */}
         <div className="mt-12">
