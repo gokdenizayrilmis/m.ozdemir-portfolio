@@ -56,6 +56,7 @@ export default function StickyMobileBar({
         <ContactActionButtons
           phone={phone}
           whatsappNumber={whatsappNumber}
+          whatsappLabel="WhatsApp'tan Ulaşın"
           layout="sticky-bar"
         />
       </aside>
