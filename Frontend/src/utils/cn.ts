@@ -26,6 +26,17 @@ export function resolveMediaUrl(url?: string, fallback: string = ''): string {
     return raw;
   }
 
+  // Serve static corporate assets directly from Frontend public/corporate (Edge CDN),
+  // including any legacy '/uploads/corporate/*' paths stored in existing DB records.
+  const legacyCorporateMarker = '/uploads/corporate/';
+  const legacyCorporateIndex = raw.toLowerCase().indexOf(legacyCorporateMarker);
+  if (legacyCorporateIndex >= 0) {
+    return `/corporate/${raw.slice(legacyCorporateIndex + legacyCorporateMarker.length)}`;
+  }
+  if (raw.toLowerCase().startsWith('/corporate/')) {
+    return raw;
+  }
+
   // Normalize any relative or previously saved absolute /uploads/... URL to the active BACKEND_ORIGIN
   const uploadsIndex = raw.toLowerCase().indexOf('/uploads/');
   if (uploadsIndex >= 0) {

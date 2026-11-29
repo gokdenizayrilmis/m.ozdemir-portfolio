@@ -10,7 +10,7 @@ interface TreatmentCardProps {
 export default function TreatmentCard({ treatment }: TreatmentCardProps) {
   const imageUrl = resolveMediaUrl(
     treatment.coverImageUrl,
-    '/uploads/corporate/hero-showroom.jpg'
+    '/corporate/hero-showroom.jpg'
   );
 
   return (

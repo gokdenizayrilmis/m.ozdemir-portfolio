@@ -1,5 +1,4 @@
 import { SiteSettings } from '@/types';
-import { resolveMediaUrl } from '@/utils/cn';
 import ContactActionButtons from '@/components/public/ContactActionButtons';
 import { FadeIn } from '@/components/public/MotionPrimitives';
 import {
@@ -65,9 +64,7 @@ export default function ClinicHighlightsSection({
   const whatsappNumber = settings?.whatsAppNumber || '905522656436';
   const phoneNumber = settings?.phoneNumbers?.[0] || '+905522656436';
 
-  const centerImageUrl = resolveMediaUrl(
-    '/uploads/corporate/doctor-treatment-showcase.jpg'
-  );
+  const centerImageUrl = '/corporate/doctor-treatment-showcase.jpg';
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">

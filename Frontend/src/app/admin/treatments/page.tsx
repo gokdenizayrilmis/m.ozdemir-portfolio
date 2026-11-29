@@ -86,7 +86,7 @@ export default function AdminTreatmentsPage() {
       summary: '',
       htmlContent:
         '<h2>Tedavi Hakkında</h2>\n<p>Tedavi detay açıklaması buraya gelecek...</p>',
-      coverImageUrl: '/uploads/corporate/doctor-treatment-showcase.jpg',
+      coverImageUrl: '/corporate/doctor-treatment-showcase.jpg',
       displayOrder: nextOrder,
       isPublished: true,
       faqs: [],

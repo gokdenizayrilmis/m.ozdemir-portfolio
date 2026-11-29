@@ -71,7 +71,7 @@ export default function AdminBlogsPage() {
       htmlContent:
         '<h2>Makale Başlığı</h2>\n<p>Makale içeriği buraya gelecek...</p>',
       author: 'Prof. Dr. Mustafa Özdemir',
-      coverImageUrl: '/uploads/corporate/doctor-treatment-showcase.jpg',
+      coverImageUrl: '/corporate/doctor-treatment-showcase.jpg',
       isPublished: true,
       tags: ['Dermatoloji'],
       seo: {

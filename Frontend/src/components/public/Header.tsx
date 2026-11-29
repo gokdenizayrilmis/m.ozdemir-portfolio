@@ -8,7 +8,7 @@ import { Category, SiteSettings, Treatment } from '@/types';
 import { Phone, Menu, X, ChevronDown, ArrowRight } from 'lucide-react';
 import ContactActionButtons from '@/components/public/ContactActionButtons';
 import { trackConversionClick } from '@/hooks/use-utm-tracker';
-import { formatPhoneNumber, resolveMediaUrl } from '@/utils/cn';
+import { formatPhoneNumber } from '@/utils/cn';
 
 interface HeaderProps {
   categories: Category[];
@@ -46,7 +46,7 @@ export default function Header({ categories, treatments, settings }: HeaderProps
 
   const phone = settings?.phoneNumbers?.[0] || '+90 552 265 64 36';
   const whatsappNumber = settings?.whatsAppNumber || '905522656436';
-  const logoSrc = resolveMediaUrl('/uploads/corporate/logo.png');
+  const logoSrc = '/corporate/logo.png';
 
   const handlePhoneClick = () => {
     trackConversionClick('PhoneClick', window.location.pathname);
@@ -129,7 +129,7 @@ export default function Header({ categories, treatments, settings }: HeaderProps
 
           {/* Center: Live Site 4-Branch Navigation + Pages */}
           <nav
-            className={`hidden lg:flex items-center gap-4 xl:gap-5 text-[13px] font-semibold transition-colors duration-300 ${
+            className={`hidden lg:flex items-center gap-3 xl:gap-5 text-[12.5px] xl:text-[13px] font-semibold transition-colors duration-300 ${
               isTransparent ? 'text-white' : 'text-espresso-800'
             }`}
           >
@@ -151,6 +151,16 @@ export default function Header({ categories, treatments, settings }: HeaderProps
               }`}
             >
               Hakkımızda
+            </Link>
+
+            <Link
+              href="/#klinik-galeri"
+              onClick={(e) => handleHomeSectionClick(e, 'klinik-galeri')}
+              className={`transition whitespace-nowrap py-2 ${
+                isTransparent ? 'hover:text-peach-200' : 'hover:text-bronze-600'
+              }`}
+            >
+              Kliniğimiz
             </Link>
 
             {/* 4 Main Expertise Branches with Hover Dropdowns */}
@@ -319,6 +329,13 @@ export default function Header({ categories, treatments, settings }: HeaderProps
               className="block text-sm font-bold text-espresso-900 hover:text-bronze-700 py-1"
             >
               Hakkımızda
+            </Link>
+            <Link
+              href="/#klinik-galeri"
+              onClick={(e) => handleHomeSectionClick(e, 'klinik-galeri')}
+              className="block text-sm font-bold text-espresso-900 hover:text-bronze-700 py-1"
+            >
+              Kliniğimiz
             </Link>
 
             <div className="border-t border-b border-bronze-100 py-3 space-y-2">

@@ -3,7 +3,7 @@
 import { m } from 'motion/react';
 import { SiteSettings } from '@/types';
 import { trackConversionClick } from '@/hooks/use-utm-tracker';
-import { createWhatsAppUrl, resolveMediaUrl } from '@/utils/cn';
+import { createWhatsAppUrl } from '@/utils/cn';
 import WhatsAppIcon from '@/components/public/WhatsAppIcon';
 
 interface HeroShowcaseProps {
@@ -15,7 +15,7 @@ export default function HeroShowcase({ settings }: HeroShowcaseProps) {
   const waUrl = createWhatsAppUrl(whatsappNumber);
 
   // Full-bleed clinic reception photo with Prof. Dr. Mustafa Özdemir on the right
-  const heroBgUrl = resolveMediaUrl('/uploads/corporate/hero-showroom.jpg');
+  const heroBgUrl = '/corporate/hero-showroom.jpg';
 
   const handleWhatsAppClick = () => {
     trackConversionClick('WhatsAppClick', '/');

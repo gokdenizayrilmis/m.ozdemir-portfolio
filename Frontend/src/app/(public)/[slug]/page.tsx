@@ -102,7 +102,7 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
 
   const imageUrl = resolveMediaUrl(
     treatment.coverImageUrl,
-    '/uploads/corporate/hero-showroom.jpg'
+    '/corporate/hero-showroom.jpg'
   );
   const lastUpdatedDate = getEffectiveUpdatedAt(
     treatment.createdAt,

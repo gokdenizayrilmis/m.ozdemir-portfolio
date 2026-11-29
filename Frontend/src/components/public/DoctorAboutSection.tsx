@@ -1,4 +1,3 @@
-import { resolveMediaUrl } from '@/utils/cn';
 import ImageLightboxModal from '@/components/public/ImageLightboxModal';
 import { Award, ZoomIn } from 'lucide-react';
 
@@ -38,7 +37,7 @@ const CLINIC_STATS = [
 ];
 
 export default function DoctorAboutSection() {
-  const portraitUrl = resolveMediaUrl('/uploads/corporate/doctor-portrait.jpg');
+  const portraitUrl = '/corporate/doctor-portrait.jpg';
 
   return (
     <section

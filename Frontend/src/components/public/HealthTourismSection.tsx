@@ -1,4 +1,3 @@
-import { resolveMediaUrl } from '@/utils/cn';
 import { FadeIn } from '@/components/public/MotionPrimitives';
 import ImageLightboxModal from '@/components/public/ImageLightboxModal';
 import { ExternalLink, ShieldCheck, ZoomIn } from 'lucide-react';
@@ -7,12 +6,8 @@ const HEALTH_TURKIYE_URL =
   'https://www.healthturkiye.gov.tr/hospital/prof.-dr.-mustafa-ozdemir-muayenehanesi';
 
 export default function HealthTourismSection() {
-  const ministryCertUrl = resolveMediaUrl(
-    '/uploads/corporate/ministry-certificate.jpeg'
-  );
-  const healthTurkiyeCertUrl = resolveMediaUrl(
-    '/uploads/corporate/health-turkiye-certificate.jpeg'
-  );
+  const ministryCertUrl = '/corporate/ministry-certificate.jpeg';
+  const healthTurkiyeCertUrl = '/corporate/health-turkiye-certificate.jpeg';
 
   return (
     <section
