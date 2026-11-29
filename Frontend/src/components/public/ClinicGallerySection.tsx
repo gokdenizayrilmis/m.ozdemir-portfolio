@@ -45,10 +45,10 @@ const CLINIC_GALLERY_ITEMS: GalleryItem[] = [
     id: 'consultation-room',
     type: 'image',
     src: '/clinic/doctor-consultation-room.jpg',
-    badge: 'Hekim Odası',
-    title: 'Hekim Görüşme & Muayene Odası',
+    badge: 'Doktor Odası',
+    title: 'Doktor Görüşme & Muayene Odası',
     subtitle:
-      'Panoramik İstanbul manzaralı, mahremiyet ve konfor odaklı uzman hekim konsültasyon alanı.',
+      'Panoramik İstanbul manzaralı, mahremiyet ve konfor odaklı uzman doktor konsültasyon alanı.',
     width: 2048,
     height: 1152,
     gridClassName:
