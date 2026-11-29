@@ -63,7 +63,8 @@ public record CreateBlogCommand(
     string? Author,
     bool IsPublished,
     List<string>? Tags,
-    SeoMetadata? Seo
+    SeoMetadata? Seo,
+    Dictionary<string, BlogPostTranslation>? Translations = null
 ) : IRequest<Result<BlogPost>>;
 
 public class CreateBlogCommandValidator : AbstractValidator<CreateBlogCommand>
@@ -114,7 +115,8 @@ public class CreateBlogCommandHandler : IRequestHandler<CreateBlogCommand, Resul
                 MetaTitle = $"{request.Title.Trim()} | Prof. Dr. Mustafa Özdemir",
                 MetaDescription = request.Summary.Trim(),
                 SchemaType = "MedicalScholarlyArticle"
-            }
+            },
+            Translations = BlogTranslationHelper.NormalizeTranslations(request.Translations)
         };
 
         await _repository.CreateAsync(blog, cancellationToken);
@@ -135,7 +137,8 @@ public record UpdateBlogCommand(
     string? Author,
     bool IsPublished,
     List<string>? Tags,
-    SeoMetadata? Seo
+    SeoMetadata? Seo,
+    Dictionary<string, BlogPostTranslation>? Translations = null
 ) : IRequest<Result<BlogPost>>;
 
 public class UpdateBlogCommandValidator : AbstractValidator<UpdateBlogCommand>
@@ -182,6 +185,9 @@ public class UpdateBlogCommandHandler : IRequestHandler<UpdateBlogCommand, Resul
         var normalizedCover = request.CoverImageUrl.ToNormalizedMediaPath();
         var trimmedAuthor = string.IsNullOrWhiteSpace(request.Author) ? existing.Author : request.Author.Trim();
         var newTags = request.Tags ?? new List<string>();
+        var normalizedTranslations = request.Translations is not null
+            ? BlogTranslationHelper.NormalizeTranslations(request.Translations)
+            : (existing.Translations ?? new Dictionary<string, BlogPostTranslation>());
 
         var hasContentChanged =
             !string.Equals(existing.Title, trimmedTitle, StringComparison.Ordinal) ||
@@ -190,7 +196,8 @@ public class UpdateBlogCommandHandler : IRequestHandler<UpdateBlogCommand, Resul
             !string.Equals(existing.HtmlContent, sanitizedHtml, StringComparison.Ordinal) ||
             !string.Equals(existing.CoverImageUrl, normalizedCover, StringComparison.Ordinal) ||
             !string.Equals(existing.Author, trimmedAuthor, StringComparison.Ordinal) ||
-            !(existing.Tags ?? new List<string>()).SequenceEqual(newTags, StringComparer.Ordinal);
+            !(existing.Tags ?? new List<string>()).SequenceEqual(newTags, StringComparer.Ordinal) ||
+            BlogTranslationHelper.AreTranslationsChanged(existing.Translations, normalizedTranslations);
 
         existing.Title = trimmedTitle;
         existing.Slug = normalizedSlug;
@@ -201,6 +208,7 @@ public class UpdateBlogCommandHandler : IRequestHandler<UpdateBlogCommand, Resul
         existing.IsPublished = request.IsPublished;
         existing.Tags = newTags;
         existing.Seo = request.Seo ?? existing.Seo;
+        existing.Translations = normalizedTranslations;
 
         if (hasContentChanged)
         {
@@ -302,6 +310,83 @@ public class ToggleBlogPublishCommandHandler : IRequestHandler<ToggleBlogPublish
             : "Makale taslağa çekildi (gizlendi).";
 
         return Result<BlogPost>.Success(existing, statusMsg);
+    }
+}
+
+internal static class BlogTranslationHelper
+{
+    private static readonly string[] SupportedLocales = ["en", "ar"];
+
+    public static Dictionary<string, BlogPostTranslation> NormalizeTranslations(
+        Dictionary<string, BlogPostTranslation>? input)
+    {
+        var result = new Dictionary<string, BlogPostTranslation>(StringComparer.OrdinalIgnoreCase);
+        if (input is null) return result;
+
+        foreach (var (rawKey, value) in input)
+        {
+            if (value is null) continue;
+            var key = rawKey.Trim().ToLowerInvariant();
+            if (!SupportedLocales.Contains(key, StringComparer.Ordinal)) continue;
+
+            var normalizedTags = (value.Tags ?? new List<string>())
+                .Where(t => !string.IsNullOrWhiteSpace(t))
+                .Select(t => t.Trim())
+                .ToList();
+
+            var normalized = new BlogPostTranslation
+            {
+                Title = (value.Title ?? string.Empty).Trim(),
+                Summary = (value.Summary ?? string.Empty).Trim(),
+                HtmlContent = value.HtmlContent.SanitizeMedicalHtml(),
+                Tags = normalizedTags,
+                Seo = value.Seo ?? new SeoMetadata { SchemaType = "MedicalScholarlyArticle" }
+            };
+
+            if (string.IsNullOrWhiteSpace(normalized.Title) &&
+                string.IsNullOrWhiteSpace(normalized.Summary) &&
+                string.IsNullOrWhiteSpace(normalized.HtmlContent) &&
+                normalized.Tags.Count == 0 &&
+                string.IsNullOrWhiteSpace(normalized.Seo.MetaTitle) &&
+                string.IsNullOrWhiteSpace(normalized.Seo.MetaDescription))
+            {
+                continue;
+            }
+
+            result[key] = normalized;
+        }
+
+        return result;
+    }
+
+    public static bool AreTranslationsChanged(
+        Dictionary<string, BlogPostTranslation>? existing,
+        Dictionary<string, BlogPostTranslation> updated)
+    {
+        var current = existing ?? new Dictionary<string, BlogPostTranslation>();
+        foreach (var locale in SupportedLocales)
+        {
+            current.TryGetValue(locale, out var oldVal);
+            updated.TryGetValue(locale, out var newVal);
+
+            if (oldVal is null && newVal is null) continue;
+            if (oldVal is null || newVal is null) return true;
+
+            if (!string.Equals(oldVal.Title ?? string.Empty, newVal.Title ?? string.Empty, StringComparison.Ordinal) ||
+                !string.Equals(oldVal.Summary ?? string.Empty, newVal.Summary ?? string.Empty, StringComparison.Ordinal) ||
+                !string.Equals(oldVal.HtmlContent ?? string.Empty, newVal.HtmlContent ?? string.Empty, StringComparison.Ordinal) ||
+                !string.Equals(oldVal.Seo?.MetaTitle ?? string.Empty, newVal.Seo?.MetaTitle ?? string.Empty, StringComparison.Ordinal) ||
+                !string.Equals(oldVal.Seo?.MetaDescription ?? string.Empty, newVal.Seo?.MetaDescription ?? string.Empty, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            var oldTags = oldVal.Tags ?? new List<string>();
+            var newTags = newVal.Tags ?? new List<string>();
+            if (!oldTags.SequenceEqual(newTags, StringComparer.Ordinal)) return true;
+        }
+
+        return false;
     }
 }
 

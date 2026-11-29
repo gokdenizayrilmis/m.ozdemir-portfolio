@@ -16,5 +16,6 @@ public class Treatment : BaseEntity, ISlugEntity
     public bool IsPublished { get; set; } = true;
     public List<FaqItem> Faqs { get; set; } = new();
     public SeoMetadata Seo { get; set; } = new();
+    public Dictionary<string, TreatmentTranslation> Translations { get; set; } = new();
 }
 

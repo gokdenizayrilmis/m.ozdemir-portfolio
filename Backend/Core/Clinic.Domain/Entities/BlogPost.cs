@@ -15,5 +15,6 @@ public class BlogPost : BaseEntity, ISlugEntity
     public bool IsPublished { get; set; } = true;
     public List<string> Tags { get; set; } = new();
     public SeoMetadata Seo { get; set; } = new() { SchemaType = "MedicalScholarlyArticle" };
+    public Dictionary<string, BlogPostTranslation> Translations { get; set; } = new();
 }
 

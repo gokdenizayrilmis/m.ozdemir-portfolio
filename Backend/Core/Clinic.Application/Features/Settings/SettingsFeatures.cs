@@ -37,7 +37,8 @@ public record UpdateSiteSettingsCommand(
     SocialMediaLinks? SocialMedia,
     string? GoogleTagManagerId,
     string? GoogleAnalyticsId,
-    string? LegalNotice
+    string? LegalNotice,
+    Dictionary<string, SiteSettingsTranslation>? Translations = null
 ) : IRequest<Result<SiteSettings>>;
 
 public class UpdateSiteSettingsCommandHandler : IRequestHandler<UpdateSiteSettingsCommand, Result<SiteSettings>>
@@ -71,6 +72,32 @@ public class UpdateSiteSettingsCommandHandler : IRequestHandler<UpdateSiteSettin
         if (!string.IsNullOrWhiteSpace(request.LegalNotice))
         {
             current.LegalNotice = request.LegalNotice.Trim();
+        }
+
+        if (request.Translations is not null)
+        {
+            var normalized = new Dictionary<string, SiteSettingsTranslation>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (rawKey, val) in request.Translations)
+            {
+                if (val is null) continue;
+                var key = rawKey.Trim().ToLowerInvariant();
+                if (key != "en" && key != "ar") continue;
+
+                var item = new SiteSettingsTranslation
+                {
+                    ClinicName = (val.ClinicName ?? string.Empty).Trim(),
+                    WorkingHours = (val.WorkingHours ?? string.Empty).Trim(),
+                    LegalNotice = (val.LegalNotice ?? string.Empty).Trim()
+                };
+
+                if (!string.IsNullOrWhiteSpace(item.ClinicName) ||
+                    !string.IsNullOrWhiteSpace(item.WorkingHours) ||
+                    !string.IsNullOrWhiteSpace(item.LegalNotice))
+                {
+                    normalized[key] = item;
+                }
+            }
+            current.Translations = normalized;
         }
 
         current.UpdatedAt = DateTime.UtcNow;

@@ -115,7 +115,8 @@ public record CreateTreatmentCommand(
     int DisplayOrder,
     bool IsPublished,
     List<FaqItem>? Faqs,
-    SeoMetadata? Seo
+    SeoMetadata? Seo,
+    Dictionary<string, TreatmentTranslation>? Translations = null
 ) : IRequest<Result<Treatment>>;
 
 public class CreateTreatmentCommandValidator : AbstractValidator<CreateTreatmentCommand>
@@ -171,7 +172,8 @@ public class CreateTreatmentCommandHandler : IRequestHandler<CreateTreatmentComm
             {
                 MetaTitle = $"{request.Title.Trim()} | Prof. Dr. Mustafa Özdemir",
                 MetaDescription = request.Summary.Trim()
-            }
+            },
+            Translations = TreatmentTranslationHelper.NormalizeTranslations(request.Translations)
         };
 
         await _repository.CreateAsync(treatment, cancellationToken);
@@ -201,7 +203,8 @@ public record UpdateTreatmentCommand(
     int DisplayOrder,
     bool IsPublished,
     List<FaqItem>? Faqs,
-    SeoMetadata? Seo
+    SeoMetadata? Seo,
+    Dictionary<string, TreatmentTranslation>? Translations = null
 ) : IRequest<Result<Treatment>>;
 
 public class UpdateTreatmentCommandValidator : AbstractValidator<UpdateTreatmentCommand>
@@ -253,6 +256,9 @@ public class UpdateTreatmentCommandHandler : IRequestHandler<UpdateTreatmentComm
         var sanitizedHtml = request.HtmlContent.SanitizeMedicalHtml();
         var normalizedCover = request.CoverImageUrl.ToNormalizedMediaPath();
         var newFaqs = request.Faqs ?? new List<FaqItem>();
+        var normalizedTranslations = request.Translations is not null
+            ? TreatmentTranslationHelper.NormalizeTranslations(request.Translations)
+            : (existing.Translations ?? new Dictionary<string, TreatmentTranslation>());
 
         var hasContentChanged =
             !string.Equals(existing.Title, trimmedTitle, StringComparison.Ordinal) ||
@@ -262,7 +268,8 @@ public class UpdateTreatmentCommandHandler : IRequestHandler<UpdateTreatmentComm
             !string.Equals(existing.Summary, trimmedSummary, StringComparison.Ordinal) ||
             !string.Equals(existing.HtmlContent, sanitizedHtml, StringComparison.Ordinal) ||
             !string.Equals(existing.CoverImageUrl, normalizedCover, StringComparison.Ordinal) ||
-            AreFaqsChanged(existing.Faqs, newFaqs);
+            AreFaqsChanged(existing.Faqs, newFaqs) ||
+            TreatmentTranslationHelper.AreTranslationsChanged(existing.Translations, normalizedTranslations);
 
         existing.Title = trimmedTitle;
         existing.Slug = normalizedSlug;
@@ -274,6 +281,7 @@ public class UpdateTreatmentCommandHandler : IRequestHandler<UpdateTreatmentComm
         existing.IsPublished = request.IsPublished;
         existing.Faqs = newFaqs;
         existing.Seo = request.Seo ?? existing.Seo;
+        existing.Translations = normalizedTranslations;
 
         if (hasContentChanged)
         {
@@ -309,6 +317,95 @@ public class UpdateTreatmentCommandHandler : IRequestHandler<UpdateTreatmentComm
                 !string.Equals(current[i].Answer?.Trim(), newFaqs[i].Answer?.Trim(), StringComparison.Ordinal))
             {
                 return true;
+            }
+        }
+
+        return false;
+    }
+}
+
+internal static class TreatmentTranslationHelper
+{
+    private static readonly string[] SupportedLocales = ["en", "ar"];
+
+    public static Dictionary<string, TreatmentTranslation> NormalizeTranslations(
+        Dictionary<string, TreatmentTranslation>? input)
+    {
+        var result = new Dictionary<string, TreatmentTranslation>(StringComparer.OrdinalIgnoreCase);
+        if (input is null) return result;
+
+        foreach (var (rawKey, value) in input)
+        {
+            if (value is null) continue;
+            var key = rawKey.Trim().ToLowerInvariant();
+            if (!SupportedLocales.Contains(key, StringComparer.Ordinal)) continue;
+
+            var normalizedFaqs = (value.Faqs ?? new List<FaqItem>())
+                .Where(f => !string.IsNullOrWhiteSpace(f.Question) || !string.IsNullOrWhiteSpace(f.Answer))
+                .Select(f => new FaqItem
+                {
+                    Question = (f.Question ?? string.Empty).Trim(),
+                    Answer = (f.Answer ?? string.Empty).Trim()
+                })
+                .ToList();
+
+            var normalized = new TreatmentTranslation
+            {
+                Title = (value.Title ?? string.Empty).Trim(),
+                Summary = (value.Summary ?? string.Empty).Trim(),
+                HtmlContent = value.HtmlContent.SanitizeMedicalHtml(),
+                Faqs = normalizedFaqs,
+                Seo = value.Seo ?? new SeoMetadata()
+            };
+
+            if (string.IsNullOrWhiteSpace(normalized.Title) &&
+                string.IsNullOrWhiteSpace(normalized.Summary) &&
+                string.IsNullOrWhiteSpace(normalized.HtmlContent) &&
+                normalized.Faqs.Count == 0 &&
+                string.IsNullOrWhiteSpace(normalized.Seo.MetaTitle) &&
+                string.IsNullOrWhiteSpace(normalized.Seo.MetaDescription))
+            {
+                continue;
+            }
+
+            result[key] = normalized;
+        }
+
+        return result;
+    }
+
+    public static bool AreTranslationsChanged(
+        Dictionary<string, TreatmentTranslation>? existing,
+        Dictionary<string, TreatmentTranslation> updated)
+    {
+        var current = existing ?? new Dictionary<string, TreatmentTranslation>();
+        foreach (var locale in SupportedLocales)
+        {
+            current.TryGetValue(locale, out var oldVal);
+            updated.TryGetValue(locale, out var newVal);
+
+            if (oldVal is null && newVal is null) continue;
+            if (oldVal is null || newVal is null) return true;
+
+            if (!string.Equals(oldVal.Title ?? string.Empty, newVal.Title ?? string.Empty, StringComparison.Ordinal) ||
+                !string.Equals(oldVal.Summary ?? string.Empty, newVal.Summary ?? string.Empty, StringComparison.Ordinal) ||
+                !string.Equals(oldVal.HtmlContent ?? string.Empty, newVal.HtmlContent ?? string.Empty, StringComparison.Ordinal) ||
+                !string.Equals(oldVal.Seo?.MetaTitle ?? string.Empty, newVal.Seo?.MetaTitle ?? string.Empty, StringComparison.Ordinal) ||
+                !string.Equals(oldVal.Seo?.MetaDescription ?? string.Empty, newVal.Seo?.MetaDescription ?? string.Empty, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            var oldFaqs = oldVal.Faqs ?? new List<FaqItem>();
+            var newFaqs = newVal.Faqs ?? new List<FaqItem>();
+            if (oldFaqs.Count != newFaqs.Count) return true;
+            for (var i = 0; i < oldFaqs.Count; i++)
+            {
+                if (!string.Equals(oldFaqs[i].Question?.Trim(), newFaqs[i].Question?.Trim(), StringComparison.Ordinal) ||
+                    !string.Equals(oldFaqs[i].Answer?.Trim(), newFaqs[i].Answer?.Trim(), StringComparison.Ordinal))
+                {
+                    return true;
+                }
             }
         }
 

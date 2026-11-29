@@ -46,6 +46,9 @@ public static class ReservedSlugs
 {
     private static readonly HashSet<string> Values = new(StringComparer.OrdinalIgnoreCase)
     {
+        "tr",
+        "en",
+        "ar",
         "admin",
         "api",
         "blog",

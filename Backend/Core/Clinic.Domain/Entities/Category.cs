@@ -10,5 +10,6 @@ public class Category : BaseEntity, ISlugEntity
     public string Description { get; set; } = string.Empty;
     public int DisplayOrder { get; set; }
     public SeoMetadata Seo { get; set; } = new();
+    public Dictionary<string, CategoryTranslation> Translations { get; set; } = new();
 }
 

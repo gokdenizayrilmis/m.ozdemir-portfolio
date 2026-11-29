@@ -16,4 +16,5 @@ public class SiteSettings : BaseEntity
     public string? GoogleTagManagerId { get; set; }
     public string? GoogleAnalyticsId { get; set; }
     public string LegalNotice { get; set; } = "T.C. Sağlık Bakanlığı yönergeleri gereği sitemizde işlem fiyatları belirtilmemekte olup, tüm içerikler yalnızca bilgilendirme amaçlıdır. Tanı ve tedavi için mutlaka hekiminize başvurunuz.";
+    public Dictionary<string, SiteSettingsTranslation> Translations { get; set; } = new();
 }
