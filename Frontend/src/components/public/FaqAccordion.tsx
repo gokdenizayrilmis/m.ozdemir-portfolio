@@ -29,7 +29,7 @@ export default function FaqAccordion({
           <HelpCircle className="w-5 h-5" />
         </div>
         <div>
-          <h2 className="text-xl sm:text-2xl font-serif font-bold text-espresso-900">
+          <h2 className="text-lg sm:text-xl font-sans font-extrabold tracking-tight text-espresso-900">
             {title}
           </h2>
           <p className="text-xs text-bronze-700/80 mt-0.5">

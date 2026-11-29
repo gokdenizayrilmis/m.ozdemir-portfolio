@@ -50,3 +50,10 @@ export function resolveMediaUrl(url?: string, fallback: string = ''): string {
 
   return raw;
 }
+
+export function estimateReadingMinutes(htmlContent?: string): number {
+  if (!htmlContent) return 2;
+  const plainText = htmlContent.replace(/<[^>]+>/g, ' ').trim();
+  const wordCount = plainText ? plainText.split(/\s+/).length : 0;
+  return Math.max(1, Math.round(wordCount / 180));
+}

@@ -13,6 +13,7 @@ import AdminPublishToggle from '@/components/admin/AdminPublishToggle';
 import ConfirmDialog from '@/components/admin/ConfirmDialog';
 import { useAdminToast } from '@/components/admin/AdminToast';
 import { resolveMediaUrl } from '@/utils/cn';
+import { formatTurkishDate, getEffectiveUpdatedAt } from '@/utils/date';
 import { slugifyTurkish } from '@/utils/slug';
 import {
   Plus,
@@ -90,6 +91,7 @@ export default function AdminBlogsPage() {
     setSlugManuallyEdited(true);
     setEditingBlog({
       ...b,
+      tags: b.tags || [],
       seo: b.seo || {
         metaTitle: `${b.title} | Prof. Dr. Mustafa Özdemir`,
         metaDescription: b.summary,
@@ -175,9 +177,11 @@ export default function AdminBlogsPage() {
   const draftCount = blogs.length - publishedCount;
 
   const filtered = blogs.filter((b) => {
+    const query = search.toLowerCase();
     const matchesSearch =
-      b.title.toLowerCase().includes(search.toLowerCase()) ||
-      b.slug.toLowerCase().includes(search.toLowerCase());
+      b.title.toLowerCase().includes(query) ||
+      b.slug.toLowerCase().includes(query) ||
+      (b.tags || []).some((t) => t.toLowerCase().includes(query));
     const matchesStatus =
       statusFilter === 'all' ||
       (statusFilter === 'published' && b.isPublished) ||
@@ -187,17 +191,18 @@ export default function AdminBlogsPage() {
 
   return (
     <div className="space-y-6">
+      {/* Page Header (Aligned with AdminTreatmentsPage) */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-widest text-amber-600">
-            Dermatoloji Rehberi
+            İçerik &amp; SEO Yönetimi
           </span>
           <h1 className="text-2xl font-heading font-bold tracking-tight tabular-nums text-slate-900 mt-1">
-            Blog &amp; Makale Yönetimi ({blogs.length})
+            Makale Sayfaları ({blogs.length})
           </h1>
           <p className="text-xs text-slate-500">
-            Prof. Dr. Mustafa Özdemir&apos;in bilimsel içeriklerini ve SEO meta
-            etiketlerini yönetin
+            {blogs.length} bilimsel makaleyi yönetin, konu etiketlerini ve
+            Google SEO ayarlarını düzenleyin
           </p>
         </div>
         <button
@@ -237,28 +242,65 @@ export default function AdminBlogsPage() {
       {/* Blogs Table */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
         {loading ? (
-          <AdminTableSkeleton rows={5} columns={4} />
+          <AdminTableSkeleton rows={5} columns={6} />
         ) : (
-          <div className="overflow-x-auto">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Makaleler tablosu"
+            className="overflow-x-auto"
+          >
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200/70">
                 <tr>
-                  <th className="py-3 px-4">Makale Başlığı</th>
-                  <th className="py-3 px-4">URL Bağlantısı</th>
-                  <th className="py-3 px-4">Yazar</th>
-                  <th className="py-3 px-4">Yayın Tarihi</th>
-                  <th className="py-3 px-4">Durum</th>
-                  <th className="py-3 px-4 text-right">İşlemler</th>
+                  <th scope="col" className="py-3 px-4 w-14">
+                    Sıra
+                  </th>
+                  <th scope="col" className="py-3 px-4">
+                    Makale Başlığı
+                  </th>
+                  <th scope="col" className="py-3 px-4">
+                    URL Bağlantısı
+                  </th>
+                  <th scope="col" className="py-3 px-4">
+                    Etiketler
+                  </th>
+                  <th scope="col" className="py-3 px-4">
+                    Son Güncelleme
+                  </th>
+                  <th scope="col" className="py-3 px-4">
+                    Durum
+                  </th>
+                  <th scope="col" className="py-3 px-4 text-right">
+                    İşlemler
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filtered.map((b) => {
+                {filtered.map((b, idx) => {
                   const thumbUrl = resolveMediaUrl(b.coverImageUrl);
+                  const tags = b.tags || [];
+                  const visibleTags = tags.slice(0, 2);
+                  const extraTagsCount = Math.max(0, tags.length - 2);
+                  const lastUpdated =
+                    formatTurkishDate(
+                      getEffectiveUpdatedAt(
+                        b.createdAt,
+                        b.updatedAt,
+                        b.publishedAt
+                      )
+                    ) || new Date(b.publishedAt).toLocaleDateString('tr-TR');
+
                   return (
                     <tr
                       key={b.id}
                       className="hover:bg-slate-50/80 transition-colors"
                     >
+                      <td className="py-3 px-4">
+                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs tabular-nums">
+                          {idx + 1}
+                        </span>
+                      </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
                           {thumbUrl ? (
@@ -277,9 +319,14 @@ export default function AdminBlogsPage() {
                               <ImageIcon className="w-4 h-4" />
                             </div>
                           )}
-                          <span className="font-semibold text-slate-900 max-w-xs truncate">
-                            {b.title}
-                          </span>
+                          <div className="min-w-0">
+                            <span className="block font-semibold text-slate-900 max-w-xs truncate">
+                              {b.title}
+                            </span>
+                            <span className="block text-[11px] text-slate-500 truncate">
+                              {b.author || 'Prof. Dr. Mustafa Özdemir'}
+                            </span>
+                          </div>
                         </div>
                       </td>
                       <td className="py-3 px-4">
@@ -287,9 +334,29 @@ export default function AdminBlogsPage() {
                           /blog/{b.slug}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-slate-600">{b.author}</td>
-                      <td className="py-3 px-4 text-slate-500 tabular-nums whitespace-nowrap">
-                        {new Date(b.publishedAt).toLocaleDateString('tr-TR')}
+                      <td className="py-3 px-4">
+                        {tags.length === 0 ? (
+                          <span className="text-slate-400">—</span>
+                        ) : (
+                          <div className="flex flex-wrap items-center gap-1">
+                            {visibleTags.map((tag) => (
+                              <span
+                                key={tag}
+                                className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/70"
+                              >
+                                #{tag}
+                              </span>
+                            ))}
+                            {extraTagsCount > 0 && (
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">
+                                +{extraTagsCount}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 tabular-nums whitespace-nowrap">
+                        {lastUpdated}
                       </td>
                       <td className="py-3 px-4">
                         <AdminPublishToggle
@@ -304,8 +371,8 @@ export default function AdminBlogsPage() {
                           <Link
                             href={`/blog/${b.slug}`}
                             target="_blank"
-                            aria-label={`${b.title} makalesini görüntüle`}
-                            title="Görüntüle"
+                            aria-label={`${b.title} makalesini önizle`}
+                            title="Makaleyi Önizle"
                             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
                           >
                             <Eye className="w-4 h-4" />

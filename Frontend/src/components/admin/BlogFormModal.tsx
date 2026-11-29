@@ -15,8 +15,19 @@ import {
   FileText,
   Globe,
   Loader2,
+  Plus,
+  Tag,
   X,
 } from 'lucide-react';
+
+const SUGGESTED_TAGS = [
+  'Dermatoloji',
+  'Leke Tedavisi',
+  'Ben Taraması',
+  'Akne Tedavisi',
+  'Lazer Tedavileri',
+  'Saç Hastalıkları',
+];
 
 type BlogModalTab = 'content' | 'seo';
 
@@ -42,6 +53,28 @@ export default function BlogFormModal({
   onSubmit,
 }: BlogFormModalProps) {
   const [modalTab, setModalTab] = useState<BlogModalTab>('content');
+  const [tagInput, setTagInput] = useState('');
+
+  const currentTags = blog.tags || [];
+
+  const addTag = (raw: string) => {
+    const cleaned = raw.trim().replace(/^#+/, '').trim();
+    if (!cleaned) return;
+    const exists = currentTags.some(
+      (t) => t.trim().toLowerCase() === cleaned.toLowerCase()
+    );
+    if (!exists) {
+      onChange({ ...blog, tags: [...currentTags, cleaned] });
+    }
+    setTagInput('');
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    onChange({
+      ...blog,
+      tags: currentTags.filter((t) => t !== tagToRemove),
+    });
+  };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -97,7 +130,7 @@ export default function BlogFormModal({
                     : 'Yeni Makale Yaz'}
                 </h2>
                 <p className="text-xs text-slate-500 truncate">
-                  Akademik blog içeriği ve Google SERP önizlemesi
+                  İçerik, konu etiketleri, kapak görseli ve Google SEO önizlemesi
                 </p>
               </div>
             </div>
@@ -292,6 +325,97 @@ export default function BlogFormModal({
                 onChange={(url) => onChange({ ...blog, coverImageUrl: url })}
               />
 
+              {/* Konu Etiketleri (Tags) */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="blog-tag-input"
+                    className="inline-flex items-center gap-1.5 font-semibold text-slate-700"
+                  >
+                    <Tag className="w-3.5 h-3.5 text-amber-600" />
+                    <span>Konu Etiketleri</span>
+                  </label>
+                  <span className="text-[11px] text-slate-400">
+                    İlk etiket makale kartında rozet olarak gösterilir
+                  </span>
+                </div>
+
+                {currentTags.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {currentTags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-amber-900 text-xs font-semibold"
+                      >
+                        <span>#{tag}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeTag(tag)}
+                          aria-label={`${tag} etiketini kaldır`}
+                          className="text-amber-700 hover:text-rose-600 transition"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2">
+                  <input
+                    id="blog-tag-input"
+                    type="text"
+                    value={tagInput}
+                    onChange={(e) => setTagInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ',') {
+                        e.preventDefault();
+                        addTag(tagInput);
+                      }
+                    }}
+                    placeholder="Etiket yazıp Enter'a basın (ör. Leke Tedavisi)"
+                    className="flex-1 px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => addTag(tagInput)}
+                    disabled={!tagInput.trim()}
+                    className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 font-semibold text-xs transition shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Ekle</span>
+                  </button>
+                </div>
+
+                {SUGGESTED_TAGS.some(
+                  (s) =>
+                    !currentTags.some(
+                      (t) => t.trim().toLowerCase() === s.toLowerCase()
+                    )
+                ) && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <span className="text-[11px] text-slate-400 mr-1">
+                      Önerilen:
+                    </span>
+                    {SUGGESTED_TAGS.filter(
+                      (s) =>
+                        !currentTags.some(
+                          (t) => t.trim().toLowerCase() === s.toLowerCase()
+                        )
+                    ).map((suggested) => (
+                      <button
+                        key={suggested}
+                        type="button"
+                        onClick={() => addTag(suggested)}
+                        className="px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-slate-600 hover:text-amber-800 text-[11px] font-medium transition"
+                      >
+                        + {suggested}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
                   Kısa Özet <span className="text-rose-500">*</span>
@@ -344,9 +468,13 @@ export default function BlogFormModal({
 
         {/* Sticky Footer */}
         <div className="px-6 py-4 bg-white border-t border-slate-200/80 shrink-0 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-[11px] text-slate-500 font-medium tabular-nums">
-            SEO Başlığı: {(blog.seo?.metaTitle || blog.title || '').length}/60
-            karakter
+          <div className="text-[11px] text-slate-500 font-medium tabular-nums flex items-center gap-2">
+            <span>
+              SEO Başlığı: {(blog.seo?.metaTitle || blog.title || '').length}/60
+              karakter
+            </span>
+            <span>•</span>
+            <span>{currentTags.length} Etiket</span>
           </div>
 
           <div className="flex items-center gap-3">
