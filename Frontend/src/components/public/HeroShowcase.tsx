@@ -4,7 +4,7 @@ import { m } from 'motion/react';
 import { SiteSettings } from '@/types';
 import { trackConversionClick } from '@/hooks/use-utm-tracker';
 import { createWhatsAppUrl, resolveMediaUrl } from '@/utils/cn';
-import { MessageCircle } from 'lucide-react';
+import WhatsAppIcon from '@/components/public/WhatsAppIcon';
 
 interface HeroShowcaseProps {
   settings: SiteSettings | null;
@@ -84,7 +84,7 @@ export default function HeroShowcase({ settings }: HeroShowcaseProps) {
               whileTap={{ scale: 0.98 }}
               className="hidden sm:inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#B8864B] hover:bg-[#a6763f] text-white text-xs sm:text-sm font-semibold shadow-lg shadow-black/25 transition-colors"
             >
-              <MessageCircle className="w-4 h-4" />
+              <WhatsAppIcon className="w-[18px] h-[18px]" />
               <span>WhatsApp ile Randevu Al</span>
             </m.a>
 

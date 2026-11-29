@@ -1,6 +1,7 @@
 'use client';
 
-import { MessageCircle, Phone } from 'lucide-react';
+import { Phone } from 'lucide-react';
+import WhatsAppIcon from '@/components/public/WhatsAppIcon';
 import { trackConversionClick } from '@/hooks/use-utm-tracker';
 import { cn, createWhatsAppUrl, formatPhoneNumber } from '@/utils/cn';
 
@@ -26,7 +27,7 @@ export default function ContactActionButtons({
   whatsappNumber = '905522656436',
   whatsappMessage = 'Merhaba Prof. Dr. Mustafa Özdemir Kliniği, randevu ve tedavi süreçleri hakkında bilgi almak istiyorum.',
   callLabel = 'Bizi Arayın',
-  whatsappLabel = 'WhatsApp ile İletişime Geçin',
+  whatsappLabel = "WhatsApp'tan Ulaşın",
   layout = 'centered',
   sourcePageSlug,
   className,
@@ -87,7 +88,7 @@ export default function ContactActionButtons({
         title={whatsappLabel}
         className={cn(WHATSAPP_BUTTON_BASE_CLASS, buttonSizeClass)}
       >
-        <MessageCircle className="w-4 h-4 shrink-0 text-white" />
+        <WhatsAppIcon className="w-[18px] h-[18px] shrink-0 text-white" />
         <span>{whatsappLabel}</span>
       </a>
     </div>

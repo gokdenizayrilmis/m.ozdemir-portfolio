@@ -11,6 +11,7 @@ interface FooterProps {
 export default function Footer({ categories, settings }: FooterProps) {
   const currentYear = new Date().getFullYear();
   const phone = settings?.phoneNumbers?.[0] || '+90 552 265 64 36';
+  const secondPhone = settings?.phoneNumbers?.[1] ?? '';
   const email = settings?.email || 'mustafaozdemir@yahoo.com';
   const workingHours =
     settings?.workingHours || 'Pazartesi - Cumartesi: 09:30 - 19:00';
@@ -114,6 +115,15 @@ export default function Footer({ categories, settings }: FooterProps) {
                 className="hover:text-white transition"
               />
             </div>
+            {secondPhone.trim() && (
+              <div className="flex items-center gap-2.5">
+                <Phone className="w-4 h-4 text-bronze-400 shrink-0" />
+                <TrackedPhoneLink
+                  phone={secondPhone}
+                  className="hover:text-white transition"
+                />
+              </div>
+            )}
             <div className="flex items-center gap-2.5">
               <Mail className="w-4 h-4 text-bronze-400 shrink-0" />
               <a href={`mailto:${email}`} className="hover:text-white transition">
@@ -145,7 +155,15 @@ export default function Footer({ categories, settings }: FooterProps) {
             © {currentYear} Prof. Dr. Mustafa Özdemir. Tüm Hakları Saklıdır.
           </span>
           <span className="text-bronze-400/70">
-            Ataköy Towers, Bakırköy / İstanbul • Klinik CMS Altyapısı
+            Ataköy Towers, Bakırköy / İstanbul • Web Yazılım:{' '}
+            <a
+              href="https://gokdenizayrilmis.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-peach-200 underline decoration-bronze-400/40 underline-offset-2 transition"
+            >
+              Gökdeniz Ayrılmış
+            </a>
           </span>
         </div>
       </div>

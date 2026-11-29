@@ -2,7 +2,7 @@ import { SiteSettings } from '@/types';
 import ContactActionButtons from '@/components/public/ContactActionButtons';
 import TrackedPhoneLink from '@/components/public/TrackedPhoneLink';
 import { FadeIn } from '@/components/public/MotionPrimitives';
-import { Phone, Mail, MapPin, Clock, Info } from 'lucide-react';
+import { Phone, PhoneCall, Mail, MapPin, Clock, Info } from 'lucide-react';
 
 interface ContactSectionProps {
   settings: SiteSettings | null;
@@ -65,26 +65,40 @@ export default function ContactSection({ settings }: ContactSectionProps) {
                 <div className="p-3 bg-peach-50 rounded-xl text-bronze-700 shrink-0">
                   <Phone className="w-5 h-5" />
                 </div>
-                <div className="space-y-1">
+                <div className="flex-1 min-w-0 space-y-2">
                   <h3 className="font-semibold text-espresso-900 text-sm">
                     Telefon Numaraları
                   </h3>
-                  <p className="text-xs text-espresso-800/80">
+                  <div className="flex flex-col gap-2">
                     <TrackedPhoneLink
                       phone={phone}
                       sourcePageSlug="/"
-                      className="hover:text-bronze-700 font-medium transition"
-                    />
-                  </p>
-                  {secondPhone.trim() && (
-                    <p className="text-xs text-espresso-800/80">
+                      className="group flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-peach-50/50 hover:bg-peach-50 border border-bronze-200/80 hover:border-bronze-400 transition-all"
+                    >
+                      <span className="text-xs sm:text-sm font-semibold text-espresso-900 group-hover:text-bronze-700 transition-colors tabular-nums">
+                        {phone}
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-bronze-200/80 text-[11px] font-semibold text-bronze-700 group-hover:bg-[#B8864B] group-hover:text-white group-hover:border-[#B8864B] transition-colors shrink-0">
+                        <PhoneCall className="w-3 h-3" />
+                        <span>Ara</span>
+                      </span>
+                    </TrackedPhoneLink>
+                    {secondPhone.trim() && (
                       <TrackedPhoneLink
                         phone={secondPhone}
                         sourcePageSlug="/"
-                        className="hover:text-bronze-700 font-medium transition"
-                      />
-                    </p>
-                  )}
+                        className="group flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-peach-50/50 hover:bg-peach-50 border border-bronze-200/80 hover:border-bronze-400 transition-all"
+                      >
+                        <span className="text-xs sm:text-sm font-semibold text-espresso-900 group-hover:text-bronze-700 transition-colors tabular-nums">
+                          {secondPhone}
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-bronze-200/80 text-[11px] font-semibold text-bronze-700 group-hover:bg-[#B8864B] group-hover:text-white group-hover:border-[#B8864B] transition-colors shrink-0">
+                          <PhoneCall className="w-3 h-3" />
+                          <span>Ara</span>
+                        </span>
+                      </TrackedPhoneLink>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -99,7 +113,7 @@ export default function ContactSection({ settings }: ContactSectionProps) {
                   <p className="text-xs text-espresso-800/75 mt-1">
                     <a
                       href={`mailto:${email}`}
-                      className="hover:text-bronze-700 transition"
+                      className="font-medium text-espresso-900 hover:text-bronze-700 underline decoration-bronze-300/80 underline-offset-4 transition"
                     >
                       {email}
                     </a>

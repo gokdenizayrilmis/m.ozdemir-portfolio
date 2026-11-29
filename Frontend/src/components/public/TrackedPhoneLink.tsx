@@ -7,20 +7,23 @@ interface TrackedPhoneLinkProps {
   phone: string;
   sourcePageSlug?: string;
   className?: string;
+  children?: React.ReactNode;
 }
 
 export default function TrackedPhoneLink({
   phone,
   sourcePageSlug,
   className,
+  children,
 }: TrackedPhoneLinkProps) {
   return (
     <a
       href={`tel:${formatPhoneNumber(phone)}`}
       onClick={() => trackConversionClick('PhoneClick', sourcePageSlug)}
+      aria-label={`${phone} numarasını ara`}
       className={className}
     >
-      {phone}
+      {children ?? phone}
     </a>
   );
 }
