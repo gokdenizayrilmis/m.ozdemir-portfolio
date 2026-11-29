@@ -22,7 +22,7 @@ export default function HeroShowcase({ settings }: HeroShowcaseProps) {
   };
 
   return (
-    <section className="relative -mt-20 lg:-mt-[84px] h-screen min-h-[680px] flex flex-col justify-end pb-24 md:justify-center md:pb-0 md:pt-20 overflow-hidden bg-espresso-950">
+    <section className="relative -mt-20 lg:-mt-[84px] min-h-[100svh] md:h-screen md:min-h-[680px] flex flex-col justify-end pt-28 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:justify-center md:pb-0 md:pt-20 overflow-hidden bg-espresso-950">
       {/* Background Photo */}
       {heroBgUrl && (
         <div className="absolute inset-0 z-0">

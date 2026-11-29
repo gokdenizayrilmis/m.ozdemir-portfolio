@@ -50,13 +50,13 @@ export default function ContactActionButtons({
     layout === 'centered' &&
       'grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5 w-full max-w-md sm:max-w-[460px] mx-auto',
     isGrid && 'grid grid-cols-1 sm:grid-cols-2 gap-3 w-full',
-    isStickyBar && 'grid grid-cols-2 gap-2 w-full',
+    isStickyBar && 'grid grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] gap-2 w-full',
     isStack && 'flex flex-col gap-2.5 w-full',
     className
   );
 
   const buttonSizeClass = isStickyBar
-    ? 'w-full py-3 px-2 text-[11px] sm:text-xs whitespace-nowrap'
+    ? 'w-full py-3 px-2.5 text-[11px] sm:text-xs whitespace-nowrap gap-1.5 overflow-hidden'
     : isGrid
       ? 'w-full py-3 px-3.5 text-xs whitespace-nowrap'
       : isStack
