@@ -176,16 +176,36 @@ public class UpdateBlogCommandHandler : IRequestHandler<UpdateBlogCommand, Resul
             return Result<BlogPost>.Failure($"'{normalizedSlug}' URL slug değeri başka bir blog yazısında kullanılıyor.");
         }
 
-        existing.Title = request.Title.Trim();
+        var trimmedTitle = request.Title.Trim();
+        var trimmedSummary = request.Summary.Trim();
+        var sanitizedHtml = request.HtmlContent.SanitizeMedicalHtml();
+        var normalizedCover = request.CoverImageUrl.ToNormalizedMediaPath();
+        var trimmedAuthor = string.IsNullOrWhiteSpace(request.Author) ? existing.Author : request.Author.Trim();
+        var newTags = request.Tags ?? new List<string>();
+
+        var hasContentChanged =
+            !string.Equals(existing.Title, trimmedTitle, StringComparison.Ordinal) ||
+            !string.Equals(existing.Slug, normalizedSlug, StringComparison.Ordinal) ||
+            !string.Equals(existing.Summary, trimmedSummary, StringComparison.Ordinal) ||
+            !string.Equals(existing.HtmlContent, sanitizedHtml, StringComparison.Ordinal) ||
+            !string.Equals(existing.CoverImageUrl, normalizedCover, StringComparison.Ordinal) ||
+            !string.Equals(existing.Author, trimmedAuthor, StringComparison.Ordinal) ||
+            !(existing.Tags ?? new List<string>()).SequenceEqual(newTags, StringComparer.Ordinal);
+
+        existing.Title = trimmedTitle;
         existing.Slug = normalizedSlug;
-        existing.Summary = request.Summary.Trim();
-        existing.HtmlContent = request.HtmlContent.SanitizeMedicalHtml();
-        existing.CoverImageUrl = request.CoverImageUrl.ToNormalizedMediaPath();
-        existing.Author = string.IsNullOrWhiteSpace(request.Author) ? existing.Author : request.Author.Trim();
+        existing.Summary = trimmedSummary;
+        existing.HtmlContent = sanitizedHtml;
+        existing.CoverImageUrl = normalizedCover;
+        existing.Author = trimmedAuthor;
         existing.IsPublished = request.IsPublished;
-        existing.Tags = request.Tags ?? new List<string>();
+        existing.Tags = newTags;
         existing.Seo = request.Seo ?? existing.Seo;
-        existing.UpdatedAt = DateTime.UtcNow;
+
+        if (hasContentChanged)
+        {
+            existing.UpdatedAt = DateTime.UtcNow;
+        }
 
         await _repository.UpdateAsync(existing, cancellationToken);
         await _revalidationService.RevalidatePathsAsync(

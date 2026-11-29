@@ -37,7 +37,6 @@ internal static class TreatmentOrderHelper
             ordered.Insert(clampedOrder - 1, currentTreatment);
         }
 
-        var now = DateTime.UtcNow;
         for (var i = 0; i < ordered.Count; i++)
         {
             var expectedOrder = i + 1;
@@ -51,7 +50,6 @@ internal static class TreatmentOrderHelper
             if (item.DisplayOrder != expectedOrder)
             {
                 item.DisplayOrder = expectedOrder;
-                item.UpdatedAt = now;
                 await repository.UpdateAsync(item, cancellationToken);
             }
         }
@@ -250,17 +248,37 @@ public class UpdateTreatmentCommandHandler : IRequestHandler<UpdateTreatmentComm
         }
 
         var newCategorySlug = request.CategorySlug.ToNormalizedSlug();
-        existing.Title = request.Title.Trim();
+        var trimmedTitle = request.Title.Trim();
+        var trimmedSummary = request.Summary.Trim();
+        var sanitizedHtml = request.HtmlContent.SanitizeMedicalHtml();
+        var normalizedCover = request.CoverImageUrl.ToNormalizedMediaPath();
+        var newFaqs = request.Faqs ?? new List<FaqItem>();
+
+        var hasContentChanged =
+            !string.Equals(existing.Title, trimmedTitle, StringComparison.Ordinal) ||
+            !string.Equals(existing.Slug, normalizedSlug, StringComparison.Ordinal) ||
+            !string.Equals(existing.CategoryId, request.CategoryId, StringComparison.Ordinal) ||
+            !string.Equals(existing.CategorySlug, newCategorySlug, StringComparison.Ordinal) ||
+            !string.Equals(existing.Summary, trimmedSummary, StringComparison.Ordinal) ||
+            !string.Equals(existing.HtmlContent, sanitizedHtml, StringComparison.Ordinal) ||
+            !string.Equals(existing.CoverImageUrl, normalizedCover, StringComparison.Ordinal) ||
+            AreFaqsChanged(existing.Faqs, newFaqs);
+
+        existing.Title = trimmedTitle;
         existing.Slug = normalizedSlug;
         existing.CategoryId = request.CategoryId;
         existing.CategorySlug = newCategorySlug;
-        existing.Summary = request.Summary.Trim();
-        existing.HtmlContent = request.HtmlContent.SanitizeMedicalHtml();
-        existing.CoverImageUrl = request.CoverImageUrl.ToNormalizedMediaPath();
+        existing.Summary = trimmedSummary;
+        existing.HtmlContent = sanitizedHtml;
+        existing.CoverImageUrl = normalizedCover;
         existing.IsPublished = request.IsPublished;
-        existing.Faqs = request.Faqs ?? new List<FaqItem>();
+        existing.Faqs = newFaqs;
         existing.Seo = request.Seo ?? existing.Seo;
-        existing.UpdatedAt = DateTime.UtcNow;
+
+        if (hasContentChanged)
+        {
+            existing.UpdatedAt = DateTime.UtcNow;
+        }
 
         existing.DisplayOrder = await TreatmentOrderHelper.ReorderAllTreatmentsAsync(
             _repository,
@@ -275,6 +293,26 @@ public class UpdateTreatmentCommandHandler : IRequestHandler<UpdateTreatmentComm
             cancellationToken);
 
         return Result<Treatment>.Success(existing, "Tedavi sayfası başarıyla güncellendi.");
+    }
+
+    private static bool AreFaqsChanged(List<FaqItem>? existingFaqs, List<FaqItem> newFaqs)
+    {
+        var current = existingFaqs ?? new List<FaqItem>();
+        if (current.Count != newFaqs.Count)
+        {
+            return true;
+        }
+
+        for (var i = 0; i < current.Count; i++)
+        {
+            if (!string.Equals(current[i].Question?.Trim(), newFaqs[i].Question?.Trim(), StringComparison.Ordinal) ||
+                !string.Equals(current[i].Answer?.Trim(), newFaqs[i].Answer?.Trim(), StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
 
