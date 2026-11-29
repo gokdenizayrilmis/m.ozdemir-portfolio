@@ -14,6 +14,7 @@ public static class ImageStorageExtensions
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(imageUrl) ||
+            imageUrl.Contains("/corporate/", StringComparison.OrdinalIgnoreCase) ||
             imageUrl.Contains("/uploads/corporate/", StringComparison.OrdinalIgnoreCase))
         {
             return Task.FromResult(false);
