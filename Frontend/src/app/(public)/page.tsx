@@ -7,6 +7,7 @@ import HeroShowcase from '@/components/public/HeroShowcase';
 import TreatmentsShowcase from '@/components/public/TreatmentsShowcase';
 import DoctorAboutSection from '@/components/public/DoctorAboutSection';
 import ClinicHighlightsSection from '@/components/public/ClinicHighlightsSection';
+import ClinicGallerySection from '@/components/public/ClinicGallerySection';
 import HealthTourismSection from '@/components/public/HealthTourismSection';
 import ContactSection from '@/components/public/ContactSection';
 
@@ -31,10 +32,13 @@ export default async function HomePage() {
       {/* 4. Klinik Süreç & Tanışma Alanı — 6 Madde + Merkez Görsel */}
       <ClinicHighlightsSection settings={settings} />
 
-      {/* 5. Uluslararası Sağlık Turizmi — Yetki Belgesi & Health Türkiye Profili */}
+      {/* 5. Klinik Atmosferi & Teknoloji Galerisi — Mimari Bento & Video */}
+      <ClinicGallerySection />
+
+      {/* 6. Uluslararası Sağlık Turizmi — Yetki Belgesi & Health Türkiye Profili */}
       <HealthTourismSection />
 
-      {/* 6. İletişim & Konum — Adres, Bilgiler ve Klinik Haritası */}
+      {/* 7. İletişim & Konum — Adres, Bilgiler ve Klinik Haritası */}
       <ContactSection settings={settings} />
     </div>
   );

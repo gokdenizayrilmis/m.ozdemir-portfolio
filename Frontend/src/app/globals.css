@@ -74,3 +74,16 @@ body {
   font-family: var(--font-jakarta), 'Plus Jakarta Sans', var(--font-inter-admin), sans-serif;
 }
 
+/* Native Modal Dialog Scroll Containment & Backdrop */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(18, 15, 13, 0.82);
+  backdrop-filter: blur(6px);
+}
+
+
