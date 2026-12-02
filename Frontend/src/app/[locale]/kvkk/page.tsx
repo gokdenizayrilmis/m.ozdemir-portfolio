@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { buildPageMetadata } from '@/utils/seo';
 import { ShieldCheck } from 'lucide-react';
 import { SITE_URL } from '@/constants/api-endpoints';
 import {
@@ -19,10 +20,17 @@ export async function generateMetadata({
   const locale = isValidLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
   const dict = getDictionary(locale);
 
+  const alternates = getLanguageAlternates('/kvkk', locale, SITE_URL);
+
   return {
-    title: dict.kvkk.metaTitle,
-    description: dict.kvkk.metaDesc,
-    alternates: getLanguageAlternates('/kvkk', locale, SITE_URL),
+    ...buildPageMetadata({
+      title: dict.kvkk.metaTitle,
+      description: dict.kvkk.metaDesc,
+      locale,
+      dict,
+      url: alternates.canonical,
+    }),
+    alternates,
   };
 }
 

@@ -30,7 +30,11 @@ export default function StickyMobileBar({
 
   return (
     <>
-      {/* Desktop Floating Pulsing WhatsApp Button */}
+      {/* Desktop Floating Pulsing WhatsApp Button (inside a landmark for screen readers) */}
+      <aside
+        aria-label={dict.buttons.floatingWhatsappAria}
+        className="hidden lg:block fixed bottom-7 end-7 z-50"
+      >
       <a
         href={waUrl}
         target="_blank"
@@ -38,17 +42,18 @@ export default function StickyMobileBar({
         onClick={handleWhatsAppClick}
         aria-label={dict.buttons.floatingWhatsappAria}
         title={dict.buttons.floatingWhatsappTitle}
-        className="hidden lg:flex fixed bottom-7 end-7 z-50 items-center justify-center w-16 h-16 group focus:outline-none"
+        className="relative flex items-center justify-center w-16 h-16 rounded-full group focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-700/60"
       >
         {/* Outer Soft Green Halo */}
         <span className="absolute inset-0 rounded-full bg-[#25D366]/25 scale-125 group-hover:scale-135 transition-transform duration-300" />
         {/* Pulsing Ping Ring */}
-        <span className="absolute inset-0 rounded-full bg-[#25D366]/55 animate-ping [animation-duration:2.2s]" />
+        <span className="absolute inset-0 rounded-full bg-[#25D366]/55 animate-ping motion-reduce:animate-none [animation-duration:2.2s]" />
         {/* Main Green Circle with Official WhatsApp Icon */}
         <span className="relative flex items-center justify-center w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#1ebe57] text-white shadow-xl shadow-[#25D366]/40 transition-transform duration-200 group-hover:scale-105">
           <WhatsAppIcon className="w-7 h-7" />
         </span>
       </a>
+      </aside>
 
       {/* Mobile Sticky Bottom Action Bar */}
       <aside

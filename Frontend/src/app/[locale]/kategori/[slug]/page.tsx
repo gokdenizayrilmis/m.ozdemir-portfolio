@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { buildPageMetadata } from '@/utils/seo';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { SITE_URL } from '@/constants/api-endpoints';
@@ -39,7 +40,7 @@ export async function generateMetadata({
   const category = resolveLocalizedCategory(rawCategory, locale, dict);
   const title =
     category.seo?.metaTitle ||
-    `${category.title} ${dict.categoryDetail.treatmentsMetaSuffix} | Prof. Dr. Mustafa Özdemir`;
+    `${category.title} ${dict.categoryDetail.treatmentsMetaSuffix}`;
   const description = category.seo?.metaDescription || category.description;
   const alternates = getLanguageAlternates(
     `/kategori/${category.slug}`,
@@ -47,12 +48,13 @@ export async function generateMetadata({
     SITE_URL
   );
 
+  const canonicalUrl = category.seo?.canonicalUrl?.trim() || alternates.canonical;
+
   return {
-    title,
-    description,
+    ...buildPageMetadata({ title, description, locale, dict, url: canonicalUrl }),
     keywords: category.seo?.focusKeywords?.join(', '),
     alternates: {
-      canonical: category.seo?.canonicalUrl?.trim() || alternates.canonical,
+      canonical: canonicalUrl,
       languages: alternates.languages,
     },
   };
@@ -111,7 +113,10 @@ export default async function CategoryDetailPage({ params }: PageProps) {
           </p>
         </div>
 
-        {/* 4-Column Visual Treatments Grid */}
+        {/* 4-Column Visual Treatments Grid (sr-only h2 keeps h1 → h2 → h3 order for the cards) */}
+        <h2 className="sr-only">
+          {category.title} {dict.categoryDetail.treatmentsMetaSuffix}
+        </h2>
         {sortedTreatments.length === 0 ? (
           <div className="bg-white p-12 text-center rounded-3xl border border-bronze-200/80 text-sm text-espresso-800/70">
             {dict.categoryDetail.emptyState}

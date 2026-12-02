@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { SiteSettings } from '@/types';
 import ContactActionButtons from '@/components/public/ContactActionButtons';
 import { FadeIn } from '@/components/public/MotionPrimitives';
@@ -91,14 +92,12 @@ export default function ClinicHighlightsSection({
         <div className="lg:col-span-4 flex justify-center">
           <div className="relative w-full max-w-[340px] sm:max-w-[360px] aspect-[4/5] rounded-[28px] overflow-hidden bg-white shadow-[0_22px_50px_-12px_rgba(24,19,16,0.22)] border border-bronze-200/70">
             {centerImageUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 src={centerImageUrl}
                 alt={`${doctorName} ${dict.clinicHighlights.imageAltSuffix}`}
                 width={480}
                 height={600}
-                loading="lazy"
-                decoding="async"
+                sizes="360px"
                 className="w-full h-full object-cover object-center hover:scale-[1.03] transition-transform duration-500"
               />
             )}
@@ -154,7 +153,7 @@ export default function ClinicHighlightsSection({
           className="pt-1"
         />
 
-        <p className="text-xs text-stone-500 mt-3">
+        <p className="text-xs text-stone-600 mt-3">
           {dict.clinicHighlights.assistantNote}
         </p>
       </div>

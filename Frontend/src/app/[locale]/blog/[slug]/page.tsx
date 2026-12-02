@@ -1,4 +1,6 @@
+import Image from 'next/image';
 import { Metadata } from 'next';
+import { buildPageMetadata } from '@/utils/seo';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { SITE_URL } from '@/constants/api-endpoints';
@@ -13,7 +15,6 @@ import {
   getDictionary,
   getLanguageAlternates,
   isValidLocale,
-  LOCALE_META,
   localizePath,
 } from '@/i18n';
 import {
@@ -50,8 +51,7 @@ export async function generateMetadata({
   }
 
   const blog = resolveLocalizedBlog(rawBlog, locale);
-  const title =
-    blog.seo?.metaTitle || `${blog.title} | Prof. Dr. Mustafa Özdemir`;
+  const title = blog.seo?.metaTitle || blog.title;
   const description = blog.seo?.metaDescription || blog.summary;
   const alternates = getLanguageAlternates(
     `/blog/${blog.slug}`,
@@ -61,9 +61,19 @@ export async function generateMetadata({
   const canonicalUrl = blog.seo?.canonicalUrl?.trim() || alternates.canonical;
   const ogImage = resolveMediaUrl(blog.seo?.ogImageUrl || blog.coverImageUrl);
 
-  return {
+  const base = buildPageMetadata({
     title,
     description,
+    locale,
+    dict,
+    url: canonicalUrl,
+    type: 'article',
+    image: ogImage,
+    imageAlt: blog.title,
+  });
+
+  return {
+    ...base,
     keywords: blog.seo?.focusKeywords?.join(', '),
     alternates: {
       canonical: canonicalUrl,
@@ -74,13 +84,9 @@ export async function generateMetadata({
       follow: !blog.seo?.noIndex,
     },
     openGraph: {
-      title,
-      description,
+      ...base.openGraph,
       type: 'article',
-      locale: LOCALE_META[locale].ogLocale,
-      url: canonicalUrl,
       publishedTime: blog.publishedAt,
-      images: ogImage ? [{ url: ogImage, alt: blog.title }] : undefined,
     },
   };
 }
@@ -313,12 +319,13 @@ export default async function BlogDetailPage({ params }: PageProps) {
 
               {imageUrl && (
                 <div className="px-6 sm:px-8">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <Image
                     src={imageUrl}
                     alt={blog.title}
-                    fetchPriority="high"
-                    decoding="async"
+                    width={1200}
+                    height={675}
+                    priority
+                    sizes="(min-width: 1024px) 760px, 100vw"
                     className="aspect-[16/9] max-h-[380px] w-full object-cover rounded-2xl border border-stone-200/60 shadow-sm"
                   />
                 </div>

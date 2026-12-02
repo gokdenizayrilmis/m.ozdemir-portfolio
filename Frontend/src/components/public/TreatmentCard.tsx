@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { Treatment } from '@/types';
 import { ArrowRight } from 'lucide-react';
@@ -25,14 +26,12 @@ export default function TreatmentCard({
     >
       <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-peach-50 border border-bronze-100/80">
         {imageUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Image
             src={imageUrl}
             alt={treatment.title}
             width={400}
             height={300}
-            loading="lazy"
-            decoding="async"
+            sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 92vw"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
         )}

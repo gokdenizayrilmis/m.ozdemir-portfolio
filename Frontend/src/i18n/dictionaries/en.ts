@@ -294,6 +294,14 @@ const en: Dictionary = {
     notFoundTitle: 'Treatment Page Not Found',
     notFoundDesc: 'The requested dermatology treatment page could not be found.',
   },
+  notFoundPage: {
+    code: '404',
+    title: 'Page Not Found',
+    description:
+      'The page you are looking for may have been moved, removed or never existed. You can browse our treatments from the home page or get in touch with us.',
+    homeCta: 'Back to Home',
+    blogCta: 'Blog Articles',
+  },
   categoryDetail: {
     home: 'Home',
     badge: 'Clinical Specialty',

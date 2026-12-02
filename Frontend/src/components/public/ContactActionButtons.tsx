@@ -16,10 +16,10 @@ export interface ContactActionButtonsProps {
 }
 
 export const CALL_BUTTON_BASE_CLASS =
-  'bg-[#B8864B] hover:bg-[#a6763f] active:bg-[#a6763f] text-white font-semibold rounded-xl shadow-md inline-flex items-center justify-center gap-2 hover:-translate-y-0.5 transition-all';
+  'bg-[#936B3C] hover:bg-[#7F5C33] active:bg-[#7F5C33] text-white font-semibold rounded-xl shadow-md inline-flex items-center justify-center gap-2 hover:-translate-y-0.5 transition-all';
 
 export const WHATSAPP_BUTTON_BASE_CLASS =
-  'bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-700 text-white font-semibold rounded-xl shadow-md inline-flex items-center justify-center gap-2 hover:-translate-y-0.5 transition-all';
+  'bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-800 text-white font-semibold rounded-xl shadow-md inline-flex items-center justify-center gap-2 hover:-translate-y-0.5 transition-all';
 
 export default function ContactActionButtons({
   phone = '+905522656436',

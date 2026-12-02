@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import ImageLightboxModal from '@/components/public/ImageLightboxModal';
 import { Award, ZoomIn } from 'lucide-react';
 import { DEFAULT_LOCALE, getDictionary, type Locale } from '@/i18n';
@@ -37,14 +38,12 @@ export default function DoctorAboutSection({
                 titleClassName="text-sm font-serif font-bold"
               >
                 <div className="relative rounded-[22px] overflow-hidden bg-white border border-peach-200/60">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <Image
                     src={portraitUrl}
                     alt="Prof. Dr. Mustafa Özdemir"
                     width={600}
                     height={750}
-                    loading="lazy"
-                    decoding="async"
+                    sizes="(min-width: 1024px) 420px, 90vw"
                     className="w-full h-auto block object-contain"
                   />
                   <div className="absolute top-3 end-3 px-2.5 py-1.5 rounded-xl bg-espresso-900/75 text-white text-[11px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 backdrop-blur-sm">
@@ -84,9 +83,9 @@ export default function DoctorAboutSection({
                 {stat.value}
               </span>
               <div className="w-8 h-0.5 bg-amber-600/60 my-4" />
-              <h4 className="text-lg font-bold text-slate-900 mb-3">
+              <h3 className="text-lg font-bold text-slate-900 mb-3">
                 {stat.title}
-              </h4>
+              </h3>
               <p className="text-sm text-slate-500 leading-relaxed">
                 {stat.description}
               </p>

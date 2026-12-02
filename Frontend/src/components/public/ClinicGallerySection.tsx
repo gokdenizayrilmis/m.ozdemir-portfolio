@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useId, useRef, useState } from 'react';
 import { FadeIn } from '@/components/public/MotionPrimitives';
 import { DEFAULT_LOCALE, getDictionary, type Locale } from '@/i18n';
@@ -22,6 +23,7 @@ interface GalleryItem {
   height: number;
   gridClassName: string;
   objectPositionClassName?: string;
+  poster?: string;
 }
 
 const CLINIC_GALLERY_MEDIA: GalleryItem[] = [
@@ -29,6 +31,7 @@ const CLINIC_GALLERY_MEDIA: GalleryItem[] = [
     id: 'clinic-tour',
     type: 'video',
     src: '/clinic/clinic-tour.mp4',
+    poster: '/clinic/clinic-tour-poster.jpg',
     width: 720,
     height: 1280,
     gridClassName:
@@ -109,10 +112,11 @@ export default function ClinicGallerySection({
   const dialogTitleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inlineVideoRef = useRef<HTMLVideoElement>(null);
+  const userPausedVideoRef = useRef(false);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isInlineVideoPlaying, setIsInlineVideoPlaying] = useState(true);
+  const [isInlineVideoPlaying, setIsInlineVideoPlaying] = useState(false);
 
   const galleryItems = CLINIC_GALLERY_MEDIA.map((media) => {
     const text = dict.clinicGallery.items[media.id] ?? {
@@ -152,20 +156,41 @@ export default function ClinicGallerySection({
     if (!video) return;
 
     if (video.paused) {
+      userPausedVideoRef.current = false;
       video.play().catch(() => {});
       setIsInlineVideoPlaying(true);
     } else {
+      userPausedVideoRef.current = true;
       video.pause();
       setIsInlineVideoPlaying(false);
     }
   };
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (mediaQuery.matches && inlineVideoRef.current) {
-      inlineVideoRef.current.pause();
+    const video = inlineVideoRef.current;
+    if (!video) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (reducedMotion.matches) {
+      video.pause();
       setIsInlineVideoPlaying(false);
+      return;
     }
+
+    // The 1.2 MB tour video is only fetched and played while it is visible.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !userPausedVideoRef.current) {
+          video.play().then(() => setIsInlineVideoPlaying(true)).catch(() => {});
+        } else if (!entry.isIntersecting && !video.paused) {
+          video.pause();
+          setIsInlineVideoPlaying(false);
+        }
+      },
+      { threshold: 0.25 }
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -268,23 +293,23 @@ export default function ClinicGallerySection({
                 {isVideo ? (
                   <video
                     ref={inlineVideoRef}
-                    src={item.src}
-                    autoPlay
+                    // preload must be set before src, otherwise the browser
+                    // starts downloading the video as soon as src is applied.
+                    preload="none"
+                    poster={item.poster}
                     muted
                     loop
                     playsInline
-                    preload="metadata"
+                    src={item.src}
                     className={`w-full h-full object-cover ${item.objectPositionClassName ?? 'object-center'} group-hover:scale-[1.03] transition-transform duration-700`}
                   />
                 ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <Image
                     src={item.src}
                     alt={`Prof. Dr. Mustafa Özdemir — ${item.title}`}
                     width={item.width}
                     height={item.height}
-                    loading="lazy"
-                    decoding="async"
+                    sizes="(min-width: 1024px) 40vw, (min-width: 640px) 50vw, 92vw"
                     className={`w-full h-full object-cover ${item.objectPositionClassName ?? 'object-center'} group-hover:scale-[1.04] transition-transform duration-700`}
                   />
                 )}
@@ -414,6 +439,7 @@ export default function ClinicGallerySection({
               <video
                 key={activeItem.id}
                 src={activeItem.src}
+                poster={activeItem.poster}
                 controls
                 autoPlay
                 muted
@@ -422,14 +448,13 @@ export default function ClinicGallerySection({
                 className="max-h-[60dvh] sm:max-h-[64dvh] w-auto max-w-full rounded-2xl shadow-2xl border border-white/10 object-contain"
               />
             ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 key={activeItem.id}
                 src={activeItem.src}
                 alt={`Prof. Dr. Mustafa Özdemir — ${activeItem.title}`}
                 width={activeItem.width}
                 height={activeItem.height}
-                decoding="async"
+                sizes="90vw"
                 className="max-h-[60dvh] sm:max-h-[64dvh] w-auto max-w-full rounded-2xl shadow-2xl border border-white/10 object-contain"
               />
             ))}
@@ -470,12 +495,12 @@ export default function ClinicGallerySection({
                       <Play className="w-4 h-4" />
                     </div>
                   ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <Image
                       src={thumb.src}
                       alt=""
-                      loading="lazy"
-                      decoding="async"
+                      width={thumb.width}
+                      height={thumb.height}
+                      sizes="96px"
                       className="w-full h-full object-cover"
                     />
                   )}

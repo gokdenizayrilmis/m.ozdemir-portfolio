@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { BlogPost } from '@/types';
 import { estimateReadingMinutes, resolveMediaUrl } from '@/utils/cn';
@@ -31,7 +32,7 @@ export default function BlogListSection({
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
-      {blogs.map((b) => {
+      {blogs.map((b, index) => {
         const coverUrl = resolveMediaUrl(
           b.coverImageUrl,
           '/corporate/doctor-treatment-showcase.jpg'
@@ -60,14 +61,13 @@ export default function BlogListSection({
             className="group relative h-full bg-white rounded-3xl p-3.5 sm:p-4 border border-bronze-200/80 shadow-sm hover:shadow-xl hover:shadow-bronze-900/10 hover:border-bronze-400/90 hover:-translate-y-1 focus-within:ring-2 focus-within:ring-bronze-500 transition-all duration-300 flex flex-col"
           >
             {/* 1. Media Region */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src={coverUrl}
               alt={b.title}
               width={640}
               height={400}
-              loading="lazy"
-              decoding="async"
+              sizes="(min-width: 1024px) 400px, (min-width: 640px) 45vw, 92vw"
+              priority={index === 0}
               className="aspect-[16/10] w-full object-cover rounded-2xl border border-bronze-100/80 bg-peach-50"
             />
 

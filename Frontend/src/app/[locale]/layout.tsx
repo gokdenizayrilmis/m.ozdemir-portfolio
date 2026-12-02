@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import { buildPageMetadata } from '@/utils/seo';
 import { notFound } from 'next/navigation';
 import '../globals.css';
 import Header from '@/components/public/Header';
@@ -51,6 +52,16 @@ export async function generateMetadata({
   const dict = getDictionary(effectiveLocale);
   const siteUrl = SITE_URL.replace(/\/$/, '');
 
+  const alternates = getLanguageAlternates('/', effectiveLocale, siteUrl);
+  // Home page social tags; every other page overrides them via buildPageMetadata.
+  const social = buildPageMetadata({
+    title: dict.meta.defaultTitle,
+    description: dict.meta.defaultDescription,
+    locale: effectiveLocale,
+    dict,
+    url: alternates.canonical,
+  });
+
   return {
     metadataBase: new URL(siteUrl),
     title: {
@@ -58,7 +69,9 @@ export async function generateMetadata({
       template: dict.meta.titleTemplate,
     },
     description: dict.meta.defaultDescription,
-    alternates: getLanguageAlternates('/', effectiveLocale, siteUrl),
+    alternates,
+    openGraph: { ...social.openGraph, title: dict.meta.defaultTitle },
+    twitter: { ...social.twitter, title: dict.meta.defaultTitle },
   };
 }
 

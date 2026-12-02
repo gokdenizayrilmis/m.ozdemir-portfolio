@@ -34,7 +34,7 @@ export default function FaqAccordion({
           <h2 className="text-lg sm:text-xl font-sans font-extrabold tracking-tight text-espresso-900">
             {title}
           </h2>
-          <p className="text-xs text-bronze-700/80 mt-0.5">{subtitle}</p>
+          <p className="text-xs text-bronze-700 mt-0.5">{subtitle}</p>
         </div>
       </div>
 

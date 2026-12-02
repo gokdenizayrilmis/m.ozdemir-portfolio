@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { FadeIn } from '@/components/public/MotionPrimitives';
 import ImageLightboxModal from '@/components/public/ImageLightboxModal';
 import { ExternalLink, ShieldCheck, ZoomIn } from 'lucide-react';
@@ -53,14 +54,12 @@ export default function HealthTourismSection({
             footerActionLabel={dict.healthTourism.ministryCertFooterAction}
           >
             {ministryCertUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 src={ministryCertUrl}
                 alt={dict.healthTourism.ministryCertTitle}
                 width={480}
                 height={360}
-                loading="lazy"
-                decoding="async"
+                sizes="(min-width: 768px) 480px, 90vw"
                 className="max-h-full max-w-full object-contain rounded-xl group-hover:scale-[1.02] transition-transform duration-300"
               />
             )}
@@ -81,14 +80,12 @@ export default function HealthTourismSection({
             className="relative w-full h-64 sm:h-72 p-6 sm:p-8 bg-white flex items-center justify-center focus:outline-none"
           >
             {healthTurkiyeCertUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 src={healthTurkiyeCertUrl}
                 alt={dict.healthTourism.healthTurkiyeLabel}
                 width={480}
                 height={360}
-                loading="lazy"
-                decoding="async"
+                sizes="(min-width: 768px) 480px, 90vw"
                 className="max-h-full max-w-full object-contain group-hover:scale-[1.03] transition-transform duration-300"
               />
             )}
@@ -102,7 +99,7 @@ export default function HealthTourismSection({
               href={HEALTH_TURKIYE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="shrink-0 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-bronze-600 hover:bg-bronze-500 text-white text-xs font-semibold shadow-sm transition"
+              className="shrink-0 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-bronze-700 hover:bg-bronze-800 text-white text-xs font-semibold shadow-sm transition"
             >
               <span>{dict.healthTourism.viewProfile}</span>
               <ExternalLink className="w-3.5 h-3.5" />

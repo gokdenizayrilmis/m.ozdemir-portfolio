@@ -15,8 +15,23 @@ export default function AnalyticsScripts({
 }: AnalyticsScriptsProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const cleanGtmId = gtmId?.trim();
-  const cleanGa4Id = ga4Id?.trim();
+  // Analytics only run in production builds (never on `next dev`), and can be
+  // switched off for production-mode test runs with NEXT_PUBLIC_DISABLE_ANALYTICS=true.
+  // IDs come from the CMS and are interpolated into inline scripts, so they
+  // must match the official formats.
+  const analyticsEnabled =
+    process.env.NODE_ENV === 'production' &&
+    process.env.NEXT_PUBLIC_DISABLE_ANALYTICS !== 'true';
+  const trimmedGtmId = gtmId?.trim();
+  const trimmedGa4Id = ga4Id?.trim();
+  const cleanGtmId =
+    analyticsEnabled && trimmedGtmId && /^GTM-[A-Z0-9]+$/.test(trimmedGtmId)
+      ? trimmedGtmId
+      : undefined;
+  const cleanGa4Id =
+    analyticsEnabled && trimmedGa4Id && /^G-[A-Z0-9]+$/.test(trimmedGa4Id)
+      ? trimmedGa4Id
+      : undefined;
 
   // Track SPA route changes (Next.js App Router Link navigations) immediately
   useEffect(() => {

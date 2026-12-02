@@ -212,7 +212,7 @@ export default function AdminBlogsPage() {
           type="button"
           onClick={handleOpenCreate}
           disabled={loading || loadError}
-          className="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-sm transition"
+          className="inline-flex items-center gap-2 bg-amber-700 hover:bg-amber-800 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-sm transition"
         >
           <Plus className="w-4 h-4" />
           <span>Yeni Makale Ekle</span>

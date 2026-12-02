@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, m } from 'motion/react';
@@ -47,6 +47,7 @@ export default function Header({
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openBranchSlug, setOpenBranchSlug] = useState<string | null>(null);
+  const escapeClosedRef = useRef(false);
   const [mobileOpenBranch, setMobileOpenBranch] = useState<string | null>(null);
 
   useEffect(() => {
@@ -117,7 +118,7 @@ export default function Header({
         }`}
       >
         {/* Main Navbar */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 lg:h-[90px] flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-4 xl:px-6 h-20 lg:h-[90px] flex items-center justify-between gap-3">
           {/* Left: Clickable Logo Emblem */}
           <Link
             href={localizePath('/', locale)}
@@ -149,9 +150,9 @@ export default function Header({
           </Link>
 
           {/* Center: Desktop Navigation + Language Switcher */}
-          <div className="hidden lg:flex items-center gap-4 xl:gap-5">
+          <div className="hidden lg:flex items-center gap-3 xl:gap-5">
             <nav
-              className={`flex items-center gap-3 xl:gap-4 text-[12.5px] xl:text-[13px] font-semibold transition-colors duration-300 ${
+              className={`flex items-center gap-2 xl:gap-4 text-[12px] xl:text-[13px] font-semibold transition-colors duration-300 ${
                 isTransparent ? 'text-white' : 'text-espresso-800'
               }`}
             >
@@ -186,9 +187,13 @@ export default function Header({
               </Link>
 
               {/* 4 Main Expertise Branches with Hover Dropdowns */}
-              {branches.map((branch) => {
+              {branches.map((branch, branchIndex) => {
                 const isOpen = openBranchSlug === branch.slug;
                 const isMultiColumn = branch.treatments.length > 8;
+                // Later branches open towards the inline-start side so wide
+                // panels stay inside the viewport at 1024px (LTR and RTL).
+                const alignEnd = branchIndex >= Math.ceil(branches.length / 2);
+                const panelId = `nav-panel-${branch.slug}`;
 
                 return (
                   <div
@@ -196,9 +201,36 @@ export default function Header({
                     className="relative"
                     onMouseEnter={() => setOpenBranchSlug(branch.slug)}
                     onMouseLeave={() => setOpenBranchSlug(null)}
+                    // Keyboard support: open while focus is inside, close when it leaves or on Escape.
+                    onFocus={() => {
+                      // Focus returning to the trigger after Escape must not reopen the panel.
+                      if (escapeClosedRef.current) {
+                        escapeClosedRef.current = false;
+                        return;
+                      }
+                      setOpenBranchSlug(branch.slug);
+                    }}
+                    onBlur={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                        setOpenBranchSlug(null);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape' && isOpen) {
+                        e.stopPropagation();
+                        setOpenBranchSlug(null);
+                        const trigger = e.currentTarget.querySelector('a') as HTMLElement | null;
+                        if (trigger && document.activeElement !== trigger) {
+                          escapeClosedRef.current = true;
+                          trigger.focus();
+                        }
+                      }
+                    }}
                   >
                     <Link
                       href={localizePath(`/kategori/${branch.slug}`, locale)}
+                      aria-expanded={isOpen}
+                      aria-controls={isOpen ? panelId : undefined}
                       className={`flex items-center gap-1 py-2 whitespace-nowrap transition ${
                         isTransparent
                           ? isOpen
@@ -233,7 +265,8 @@ export default function Header({
                             duration: 0.16,
                             ease: [0.22, 1, 0.36, 1],
                           }}
-                          className={`absolute top-full start-0 bg-white rounded-2xl shadow-2xl border border-bronze-200/90 p-3 z-50 ${
+                          id={panelId}
+                          className={`absolute top-full ${alignEnd ? 'end-0' : 'start-0'} bg-white rounded-2xl shadow-2xl border border-bronze-200/90 p-3 z-50 ${
                             isMultiColumn ? 'w-[520px]' : 'w-72'
                           }`}
                         >

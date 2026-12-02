@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { m } from 'motion/react';
 import { SiteSettings } from '@/types';
 import { trackConversionClick } from '@/hooks/use-utm-tracker';
@@ -44,12 +45,12 @@ export default function HeroShowcase({
       {/* Background Photo (fixed LTR framing so doctor portrait on right stays clear) */}
       {heroBgUrl && (
         <div className="absolute inset-0 z-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src={heroBgUrl}
             alt="Prof. Dr. Mustafa Özdemir Kliniği"
-            fetchPriority="high"
-            decoding="async"
+            fill
+            priority
+            sizes="100vw"
             className="w-full h-full object-cover object-[72%_top] origin-[72%_0%] scale-[1.35] -translate-y-24 md:object-center md:origin-center md:scale-100 md:translate-y-0"
           />
           <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#120F0D]/55 to-transparent" />
@@ -105,7 +106,7 @@ export default function HeroShowcase({
               onClick={handleWhatsAppClick}
               whileHover={{ y: -2 }}
               whileTap={{ scale: 0.98 }}
-              className="hidden sm:inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#B8864B] hover:bg-[#a6763f] text-white text-xs sm:text-sm font-semibold shadow-lg shadow-black/25 transition-colors"
+              className="hidden sm:inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#936B3C] hover:bg-[#7F5C33] text-white text-xs sm:text-sm font-semibold shadow-lg shadow-black/25 transition-colors"
             >
               <WhatsAppIcon className="w-[18px] h-[18px]" />
               <span>{dict.hero.whatsappCta}</span>

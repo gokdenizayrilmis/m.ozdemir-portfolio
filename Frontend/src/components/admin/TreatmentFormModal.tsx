@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { m } from 'motion/react';
 import {
@@ -83,6 +84,25 @@ export default function TreatmentFormModal({
   onClose,
   onSubmit,
 }: TreatmentFormModalProps) {
+  // Snapshot taken when the modal opens, used to warn before discarding edits.
+  const [initialSnapshot] = useState(() => JSON.stringify(treatment));
+  // Only a press that both starts and ends on the backdrop closes the modal
+  // (dragging a text selection out of an input must not close it).
+  const backdropPressRef = useRef(false);
+
+  const requestClose = useCallback(() => {
+    if (saving) return;
+    const isDirty = JSON.stringify(treatment) !== initialSnapshot;
+    if (
+      isDirty &&
+      !window.confirm(
+        'Kaydedilmemiş değişiklikler var. Kapatırsanız bu değişiklikler kaybolacak. Devam edilsin mi?'
+      )
+    ) {
+      return;
+    }
+    onClose();
+  }, [saving, treatment, initialSnapshot, onClose]);
   const [modalTab, setModalTab] = useState<ModalTab>('content');
   const [activeLang, setActiveLang] = useState<AdminContentLang>('tr');
   const [orderWarning, setOrderWarning] = useState<string | null>(null);
@@ -138,15 +158,16 @@ export default function TreatmentFormModal({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !saving) {
-        onClose();
+      if (e.key === 'Escape') {
+        requestClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [saving, onClose]);
+  }, [requestClose]);
 
-  return (
+  // Portal to <body> so the overlay covers the admin sidebar and header too.
+  return createPortal(
     <m.div
       role="dialog"
       aria-modal="true"
@@ -158,7 +179,15 @@ export default function TreatmentFormModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.18 }}
-      onClick={onClose}
+      onMouseDown={(e) => {
+        backdropPressRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (backdropPressRef.current && e.target === e.currentTarget) {
+          requestClose();
+        }
+        backdropPressRef.current = false;
+      }}
       className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
     >
       <m.form
@@ -210,7 +239,7 @@ export default function TreatmentFormModal({
               )}
               <button
                 type="button"
-                onClick={onClose}
+                onClick={requestClose}
                 className="p-2 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition"
                 aria-label="Kapat"
               >
@@ -612,7 +641,7 @@ export default function TreatmentFormModal({
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               className="px-5 py-2.5 border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-xl text-xs font-semibold transition"
             >
               İptal
@@ -620,7 +649,7 @@ export default function TreatmentFormModal({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 px-6 py-2.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-xl text-xs font-semibold shadow-sm transition"
+              className="inline-flex items-center gap-2 px-6 py-2.5 bg-amber-700 hover:bg-amber-800 disabled:opacity-50 text-white rounded-xl text-xs font-semibold shadow-sm transition"
             >
               {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>{saving ? 'Kaydediliyor...' : 'Tedaviyi Kaydet'}</span>
@@ -628,6 +657,7 @@ export default function TreatmentFormModal({
           </div>
         </div>
       </m.form>
-    </m.div>
+    </m.div>,
+    document.body
   );
 }

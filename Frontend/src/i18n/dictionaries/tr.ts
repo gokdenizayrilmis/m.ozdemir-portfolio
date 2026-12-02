@@ -292,6 +292,14 @@ const tr = {
     notFoundTitle: 'Tedavi Sayfası Bulunamadı',
     notFoundDesc: 'Aradığınız tedavi veya dermatoloji sayfası bulunamadı.',
   },
+  notFoundPage: {
+    code: '404',
+    title: 'Sayfa Bulunamadı',
+    description:
+      'Aradığınız sayfa taşınmış, kaldırılmış veya hiç var olmamış olabilir. Ana sayfadan tedavilerimize göz atabilir ya da bizimle iletişime geçebilirsiniz.',
+    homeCta: 'Ana Sayfaya Dön',
+    blogCta: 'Blog Yazıları',
+  },
   categoryDetail: {
     home: 'Ana Sayfa',
     badge: 'Klinik Uzmanlık Alanı',

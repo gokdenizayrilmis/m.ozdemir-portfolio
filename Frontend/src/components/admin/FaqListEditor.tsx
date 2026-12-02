@@ -50,7 +50,7 @@ export default function FaqListEditor({ faqs, onChange }: FaqListEditorProps) {
         <button
           type="button"
           onClick={handleAddFaq}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white rounded-lg transition"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Yeni Soru Ekle</span>

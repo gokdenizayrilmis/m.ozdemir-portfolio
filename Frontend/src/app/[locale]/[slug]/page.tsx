@@ -1,4 +1,6 @@
+import Image from 'next/image';
 import { Metadata } from 'next';
+import { buildPageMetadata } from '@/utils/seo';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { SITE_URL } from '@/constants/api-endpoints';
@@ -20,7 +22,6 @@ import {
   getDictionary,
   getLanguageAlternates,
   isValidLocale,
-  LOCALE_META,
   localizePath,
 } from '@/i18n';
 import {
@@ -50,8 +51,7 @@ export async function generateMetadata({
 
   const treatment = resolveLocalizedTreatment(rawTreatment, locale);
   const seo = treatment.seo;
-  const title =
-    seo?.metaTitle || `${treatment.title} | Prof. Dr. Mustafa Özdemir`;
+  const title = seo?.metaTitle || treatment.title;
   const description = seo?.metaDescription || treatment.summary;
   const alternates = getLanguageAlternates(
     `/${treatment.slug}`,
@@ -62,8 +62,16 @@ export async function generateMetadata({
   const ogImage = resolveMediaUrl(seo?.ogImageUrl || treatment.coverImageUrl);
 
   return {
-    title,
-    description,
+    ...buildPageMetadata({
+      title,
+      description,
+      locale,
+      dict,
+      url: canonicalUrl,
+      type: 'article',
+      image: ogImage,
+      imageAlt: treatment.title,
+    }),
     keywords: seo?.focusKeywords?.join(', '),
     alternates: {
       canonical: canonicalUrl,
@@ -72,15 +80,6 @@ export async function generateMetadata({
     robots: {
       index: !seo?.noIndex,
       follow: !seo?.noIndex,
-    },
-    openGraph: {
-      title,
-      description,
-      url: canonicalUrl,
-      siteName: 'Prof. Dr. Mustafa Özdemir Kliniği',
-      locale: LOCALE_META[locale].ogLocale,
-      type: 'article',
-      images: ogImage ? [{ url: ogImage, alt: treatment.title }] : undefined,
     },
   };
 }
@@ -293,12 +292,13 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
 
               {imageUrl && (
                 <div className="px-6 sm:px-8">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <Image
                     src={imageUrl}
                     alt={treatment.title}
-                    fetchPriority="high"
-                    decoding="async"
+                    width={1200}
+                    height={675}
+                    priority
+                    sizes="(min-width: 1024px) 760px, 100vw"
                     className="aspect-[16/9] max-h-[380px] w-full object-cover rounded-2xl border border-stone-200/60 shadow-sm"
                   />
                 </div>

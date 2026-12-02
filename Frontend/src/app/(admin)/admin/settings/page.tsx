@@ -705,7 +705,7 @@ function AdminSettingsContent() {
               <button
                 type="submit"
                 disabled={changingPassword}
-                className="px-6 py-2.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-xl font-semibold text-xs shadow-xs transition inline-flex items-center gap-2"
+                className="px-6 py-2.5 bg-amber-700 hover:bg-amber-800 disabled:opacity-50 text-white rounded-xl font-semibold text-xs shadow-xs transition inline-flex items-center gap-2"
               >
                 {changingPassword ? (
                   <>

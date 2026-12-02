@@ -50,9 +50,9 @@ export default function Footer({
       <div className="max-w-7xl mx-auto px-6 py-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 xl:gap-10">
         {/* Brand Column */}
         <div className="space-y-4">
-          <h3 className="text-xl font-serif font-bold text-white tracking-tight">
+          <h2 className="text-xl font-serif font-bold text-white tracking-tight">
             Prof. Dr. Mustafa Özdemir
-          </h3>
+          </h2>
           <p className="text-xs uppercase tracking-widest text-bronze-400 font-semibold">
             {dict.footer.specialtyLabel}
           </p>
@@ -67,9 +67,9 @@ export default function Footer({
 
         {/* Categories Column */}
         <div className="space-y-4">
-          <h4 className="text-white font-semibold text-sm tracking-wide uppercase">
+          <h3 className="text-white font-semibold text-sm tracking-wide uppercase">
             {dict.footer.treatmentsHeading}
-          </h4>
+          </h3>
           <ul className="space-y-2 text-xs">
             {categories.map((cat) => (
               <li key={cat.id}>
@@ -94,9 +94,9 @@ export default function Footer({
 
         {/* Quick Links Column */}
         <div className="space-y-4">
-          <h4 className="text-white font-semibold text-sm tracking-wide uppercase">
+          <h3 className="text-white font-semibold text-sm tracking-wide uppercase">
             {dict.footer.corporateHeading}
-          </h4>
+          </h3>
           <ul className="space-y-2 text-xs">
             <li>
               <Link
@@ -135,9 +135,9 @@ export default function Footer({
 
         {/* Contact Column */}
         <div className="space-y-4">
-          <h4 className="text-white font-semibold text-sm tracking-wide uppercase">
+          <h3 className="text-white font-semibold text-sm tracking-wide uppercase">
             {dict.footer.contactHeading}
-          </h4>
+          </h3>
           <div className="space-y-3 text-xs">
             <div className="flex items-start gap-2.5">
               <MapPin className="w-4 h-4 text-bronze-400 shrink-0 mt-0.5" />
@@ -180,9 +180,9 @@ export default function Footer({
 
         {/* Legal Notice Column */}
         <div className="space-y-4 md:col-span-2 lg:col-span-1">
-          <h4 className="text-white font-semibold text-sm tracking-wide uppercase">
+          <h3 className="text-white font-semibold text-sm tracking-wide uppercase">
             {dict.footer.noticeHeading}
-          </h4>
+          </h3>
           <p className="text-peach-100/70 text-xs leading-relaxed">
             {legalNotice}
           </p>
@@ -207,7 +207,7 @@ export default function Footer({
             © {currentYear} Prof. Dr. Mustafa Özdemir.{' '}
             {dict.footer.copyrightRights}
           </span>
-          <span className="text-bronze-400/70">
+          <span className="text-bronze-400">
             {dict.footer.locationPrefix}{' '}
             <a
               href="https://gokdenizayrilmis.com"

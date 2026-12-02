@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { buildPageMetadata } from '@/utils/seo';
 import Link from 'next/link';
 import { SITE_URL } from '@/constants/api-endpoints';
 import { blogService } from '@/services';
@@ -24,10 +25,17 @@ export async function generateMetadata({
   const locale = isValidLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
   const dict = getDictionary(locale);
 
+  const alternates = getLanguageAlternates('/blog', locale, SITE_URL);
+
   return {
-    title: dict.blog.metaTitle,
-    description: dict.blog.metaDesc,
-    alternates: getLanguageAlternates('/blog', locale, SITE_URL),
+    ...buildPageMetadata({
+      title: dict.blog.metaTitle,
+      description: dict.blog.metaDesc,
+      locale,
+      dict,
+      url: alternates.canonical,
+    }),
+    alternates,
   };
 }
 
