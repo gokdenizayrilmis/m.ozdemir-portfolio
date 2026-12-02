@@ -20,7 +20,7 @@ const DAY_ALIASES: string[][] = [
 ];
 
 const DEFAULT_DAYS = SCHEMA_DAYS.slice(0, 6);
-const DEFAULT_OPENS = '09:30';
+const DEFAULT_OPENS = '10:00';
 const DEFAULT_CLOSES = '17:00';
 
 function findDayIndex(token: string): number {
@@ -54,7 +54,7 @@ export interface OpeningHoursSpec {
 
 /**
  * Converts the free-text working hours entered in the CMS
- * (e.g. "Pazartesi - Cumartesi: 09:30 - 17:00") into a schema.org
+ * (e.g. "Pazartesi - Cumartesi: 10:00 - 17:00") into a schema.org
  * OpeningHoursSpecification, so structured data never drifts from
  * what the site displays.
  */

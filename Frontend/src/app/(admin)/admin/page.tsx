@@ -65,6 +65,13 @@ const RANGE_OPTIONS: { value: LeadRangeFilter; label: string }[] = [
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50] as const;
 
+// Clinic working hours (Turkey time), [start, end). Keep in sync with
+// LeadRangeHelper.BusinessHourStart/End in the backend.
+const BUSINESS_HOUR_START = 10;
+const BUSINESS_HOUR_END = 17;
+const BUSINESS_HOURS_LABEL = `${String(BUSINESS_HOUR_START).padStart(2, '0')}:00–${BUSINESS_HOUR_END}:00`;
+const isBusinessHour = (hour: number) => hour >= BUSINESS_HOUR_START && hour < BUSINESS_HOUR_END;
+
 function formatPageSlugLabel(slug?: string): {
   label: string;
   href: string;
@@ -385,7 +392,7 @@ export default function AdminOverviewDashboard() {
     maxHourTotal,
   } = useMemo(() => {
     const biz = hourlyStats
-      .filter((h) => h.hour >= 9 && h.hour < 19)
+      .filter((h) => isBusinessHour(h.hour))
       .reduce((acc, h) => acc + h.total, 0);
 
     const totalFromHourly = hourlyStats.reduce((acc, h) => acc + h.total, 0);
@@ -968,7 +975,7 @@ export default function AdminOverviewDashboard() {
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200/70 text-emerald-800 font-semibold tabular-nums">
                 <Sun className="w-3.5 h-3.5 text-emerald-600" />
                 <span>
-                  Mesai İçi (09–19): %{businessHoursPercent} (
+                  Mesai İçi ({BUSINESS_HOURS_LABEL}): %{businessHoursPercent} (
                   {businessHoursClicks})
                 </span>
               </div>
@@ -995,7 +1002,7 @@ export default function AdminOverviewDashboard() {
           <div className="pt-2">
             <div className="grid grid-cols-[repeat(24,minmax(0,1fr))] gap-1 items-end h-20 pt-4 px-1">
               {hourlyStats.map((stat) => {
-                const isBusinessHour = stat.hour >= 9 && stat.hour < 19;
+                const inBusinessHours = isBusinessHour(stat.hour);
                 const heightPercent =
                   stat.total > 0
                     ? Math.max(18, Math.round((stat.total / maxHourTotal) * 100))
@@ -1030,7 +1037,7 @@ export default function AdminOverviewDashboard() {
                       className={`w-full rounded-t-md transition-colors ${
                         stat.total === 0
                           ? 'bg-slate-200/70 group-hover:bg-slate-300'
-                          : isBusinessHour
+                          : inBusinessHours
                             ? 'bg-emerald-500 group-hover:bg-emerald-600'
                             : 'bg-indigo-500 group-hover:bg-indigo-600'
                       }`}
@@ -1095,7 +1102,7 @@ export default function AdminOverviewDashboard() {
               ) : (
                 <span>
                   Saatlik detayı görmek için çubukların üzerine gelin (Yeşil:
-                  09:00–19:00 Mesai İçi, İndigo: Mesai Dışı)
+                  {BUSINESS_HOURS_LABEL} Mesai İçi, İndigo: Mesai Dışı)
                 </span>
               )}
             </div>

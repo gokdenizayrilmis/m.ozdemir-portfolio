@@ -10,7 +10,7 @@ export const FALLBACK_SETTINGS: SiteSettings = {
   phoneNumbers: ['+90 552 265 64 36', '0 553 794 26 00'],
   whatsAppNumber: '905522656436',
   email: 'mustafaozdemir@yahoo.com',
-  workingHours: 'Pazartesi - Cumartesi: 09:30 - 19:00',
+  workingHours: 'Pazartesi - Cumartesi: 10:00 - 17:00',
   googleMapsEmbedUrl:
     'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3011.660602418987!2d28.8315!3d40.9895!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zNDDCsDU5JzIyLjIiTiAyOMKwNDknNTMuNCJF!5e0!3m2!1str!2str!4v1700000000000!5m2!1str!2str',
   socialMedia: {

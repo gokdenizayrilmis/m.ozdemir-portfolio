@@ -393,10 +393,10 @@ function AdminSettingsContent() {
                   }}
                   placeholder={
                     activeSettingsLang === 'en'
-                      ? 'Monday - Saturday: 09:30 - 19:00'
+                      ? 'Monday - Saturday: 10:00 - 17:00'
                       : activeSettingsLang === 'ar'
-                        ? 'الاثنين - السبت: 09:30 - 19:00'
-                        : 'Pazartesi - Cumartesi: 09:30 - 19:00'
+                        ? 'الاثنين - السبت: 10:00 - 17:00'
+                        : 'Pazartesi - Cumartesi: 10:00 - 17:00'
                   }
                   className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                 />

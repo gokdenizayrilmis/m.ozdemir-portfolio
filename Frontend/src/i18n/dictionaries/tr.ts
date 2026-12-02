@@ -273,7 +273,7 @@ const tr = {
     lastUpdatedLabel: 'Son Güncellenme Tarihi',
     copyrightRights: 'Tüm Hakları Saklıdır.',
     locationPrefix: 'Ataköy Towers, Bakırköy / İstanbul • Web Yazılım:',
-    defaultWorkingHours: 'Pazartesi - Cumartesi: 09:30 - 19:00',
+    defaultWorkingHours: 'Pazartesi - Cumartesi: 10:00 - 17:00',
     defaultLegalNotice:
       'T.C. Sağlık Bakanlığı yönergeleri gereği sitemizde işlem fiyatları belirtilmemekte olup, tüm içerikler yalnızca bilgilendirme amaçlıdır. Tanı ve tedavi için mutlaka hekiminize başvurunuz.',
   },

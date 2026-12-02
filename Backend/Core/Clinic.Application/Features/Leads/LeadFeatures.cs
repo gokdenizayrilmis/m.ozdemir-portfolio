@@ -66,6 +66,14 @@ public record PagedLeadsResponse(
 
 public static class LeadRangeHelper
 {
+    /// <summary>Clinic working hours (Turkey time) used to split clicks into in/after hours: [start, end).</summary>
+    public const int BusinessHourStart = 10;
+    public const int BusinessHourEnd = 17;
+
+    public static bool IsBusinessHour(int hour) => hour >= BusinessHourStart && hour < BusinessHourEnd;
+
+    public static string BusinessHoursLabel => $"{BusinessHourStart:00}:00-{BusinessHourEnd:00}:00";
+
     private static readonly string[] TrMonths =
     {
         "Oca", "Şub", "Mar", "Nis", "May", "Haz",
@@ -376,7 +384,7 @@ public class GetLeadsSummaryQueryHandler : IRequestHandler<GetLeadsSummaryQuery,
         var dailyTrend = LeadRangeHelper.BuildDailyTrend(request.Range, currentAgg.DailyByType, currentAgg.HourlyByType);
         var hourlyDistribution = LeadRangeHelper.BuildHourlyDistribution(currentAgg.HourlyByType);
         var businessHoursClicks = hourlyDistribution
-            .Where(x => x.Hour >= 9 && x.Hour < 19)
+            .Where(x => LeadRangeHelper.IsBusinessHour(x.Hour))
             .Sum(x => x.Total);
         var afterHoursClicks = Math.Max(0, totalClicks - businessHoursClicks);
 
@@ -493,7 +501,7 @@ public class ExportLeadsCsvQueryHandler : IRequestHandler<ExportLeadsCsvQuery, R
 
         var dailyTrend = LeadRangeHelper.BuildDailyTrend(effectiveRange, currentAgg.DailyByType, currentAgg.HourlyByType);
         var hourlyDistribution = LeadRangeHelper.BuildHourlyDistribution(currentAgg.HourlyByType);
-        var businessHoursClicks = hourlyDistribution.Where(x => x.Hour >= 9 && x.Hour < 19).Sum(x => x.Total);
+        var businessHoursClicks = hourlyDistribution.Where(x => LeadRangeHelper.IsBusinessHour(x.Hour)).Sum(x => x.Total);
         var afterHoursClicks = Math.Max(0, totalClicks - businessHoursClicks);
 
         var byCampaign = currentAgg.ByCampaign
@@ -568,7 +576,7 @@ public class ExportLeadsCsvQueryHandler : IRequestHandler<ExportLeadsCsvQuery, R
         StyleKpiBlock(wsLeads, "A4:B4", "A5:B5", "TOPLAM ETKİLEŞİM", $"{totalClicks} Tıklama", "#1E293B", "#F8FAFC", "#0F172A");
         StyleKpiBlock(wsLeads, "C4:D4", "C5:D5", "WHATSAPP RANDEVU", $"{whatsAppClicks} (%{waPct})", "#065F46", "#ECFDF5", "#047857");
         StyleKpiBlock(wsLeads, "E4:F4", "E5:F5", "TELEFON ARAMASI", $"{phoneClicks} (%{phPct})", "#3730A3", "#EEF2FF", "#4338CA");
-        StyleKpiBlock(wsLeads, "G4:G4", "G5:G5", "MESAİ İÇİ / DIŞI (09-19)", $"{businessHoursClicks} İçi (%{bizPct}) / {afterHoursClicks} Dışı", "#92400E", "#FFFBEB", "#B45309");
+        StyleKpiBlock(wsLeads, "G4:G4", "G5:G5", $"MESAİ İÇİ / DIŞI ({LeadRangeHelper.BusinessHoursLabel})", $"{businessHoursClicks} İçi (%{bizPct}) / {afterHoursClicks} Dışı", "#92400E", "#FFFBEB", "#B45309");
         wsLeads.Row(4).Height = 18;
         wsLeads.Row(5).Height = 24;
 
@@ -609,7 +617,7 @@ public class ExportLeadsCsvQueryHandler : IRequestHandler<ExportLeadsCsvQuery, R
         {
             var trTime = lead.CreatedAt.ToTurkeyTime();
             var isWhatsApp = string.Equals(lead.ConversionType, LeadConversionTypes.WhatsAppClick, StringComparison.OrdinalIgnoreCase);
-            var isBusinessHour = trTime.Hour >= 9 && trTime.Hour < 19;
+            var isBusinessHour = LeadRangeHelper.IsBusinessHour(trTime.Hour);
 
             var typeLabel = isWhatsApp
                 ? "WhatsApp Tıklaması"
@@ -637,7 +645,7 @@ public class ExportLeadsCsvQueryHandler : IRequestHandler<ExportLeadsCsvQuery, R
 
             wsLeads.Cell(currentRow, 2).Value = trTime.ToString("dd.MM.yyyy HH:mm:ss");
             wsLeads.Cell(currentRow, 3).Value = typeLabel;
-            wsLeads.Cell(currentRow, 4).Value = isBusinessHour ? "Mesai İçi (09:00-19:00)" : "Mesai Dışı";
+            wsLeads.Cell(currentRow, 4).Value = isBusinessHour ? $"Mesai İçi ({LeadRangeHelper.BusinessHoursLabel})" : "Mesai Dışı";
             wsLeads.Cell(currentRow, 5).Value = pageSlug;
             wsLeads.Cell(currentRow, 6).Value = sourceMedium;
             wsLeads.Cell(currentRow, 7).Value = campaign;

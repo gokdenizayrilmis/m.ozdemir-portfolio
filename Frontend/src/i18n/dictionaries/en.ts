@@ -275,7 +275,7 @@ const en: Dictionary = {
     lastUpdatedLabel: 'Last Updated',
     copyrightRights: 'All Rights Reserved.',
     locationPrefix: 'Ataköy Towers, Bakırköy / Istanbul • Web Engineering:',
-    defaultWorkingHours: 'Monday - Saturday: 09:30 - 19:00',
+    defaultWorkingHours: 'Monday - Saturday: 10:00 - 17:00',
     defaultLegalNotice:
       'In accordance with Ministry of Health regulations, procedure prices are not listed on this website; all content is for informational purposes only. Please consult your physician for diagnosis and treatment.',
   },
