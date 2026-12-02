@@ -5,9 +5,30 @@ import {
   resolveActivityKind,
 } from '@/utils/network-activity';
 
+/** Legacy Web Storage key; tokens are no longer persisted, only purged. */
 export const ADMIN_TOKEN_STORAGE_KEY = 'clinic_admin_token';
 
+/** Cross-tab lock name so tabs never present the same refresh cookie twice. */
+const REFRESH_LOCK_NAME = 'clinic-admin-token-refresh';
+
+/**
+ * The access token lives only in memory, so a script injected into the page
+ * cannot read it from Web Storage. After a reload the admin layout restores
+ * the session through the HttpOnly refresh cookie.
+ */
 let inMemoryAccessToken: string | null = null;
+
+function purgeLegacyStoredToken(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+    localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+  } catch {
+    // Storage may be unavailable (strict privacy modes)
+  }
+}
+
+purgeLegacyStoredToken();
 
 export interface HttpRequestOptions extends RequestInit {
   timeoutMs?: number;
@@ -28,40 +49,16 @@ class HttpClient {
   }
 
   public getAccessToken(): string | null {
-    if (inMemoryAccessToken) return inMemoryAccessToken;
-    if (typeof window === 'undefined') return null;
-    try {
-      const stored = sessionStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
-      if (stored) {
-        inMemoryAccessToken = stored;
-        return stored;
-      }
-    } catch {
-      // Ignore sessionStorage errors
-    }
-    return null;
+    return inMemoryAccessToken;
   }
 
   public setSession(auth: AdminAuthResponse): void {
-    const token = auth.accessToken || auth.token;
-    inMemoryAccessToken = token;
-    if (typeof window === 'undefined') return;
-    try {
-      sessionStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token);
-    } catch {
-      // Ignore sessionStorage errors
-    }
+    inMemoryAccessToken = auth.accessToken || null;
   }
 
   public clearSession(): void {
     inMemoryAccessToken = null;
-    if (typeof window === 'undefined') return;
-    try {
-      sessionStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
-      localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
-    } catch {
-      // Ignore storage errors
-    }
+    purgeLegacyStoredToken();
   }
 
   public async tryRefreshAccessToken(): Promise<string | null> {
@@ -71,7 +68,26 @@ class HttpClient {
       return this.refreshPromise;
     }
 
-    this.refreshPromise = this.performSilentRefresh().finally(() => {
+    // Refresh tokens rotate and a reused one revokes every session, so two
+    // tabs refreshing at once would log the admin out. Web Locks serialise the
+    // refresh across tabs; the second tab then sends the already-rotated cookie.
+    const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+    const run = locks
+      ? async (): Promise<string | null> => {
+          let token: string | null = null;
+          try {
+            await locks.request(REFRESH_LOCK_NAME, async () => {
+              token = await this.performSilentRefresh();
+            });
+          } catch {
+            // Lock API failure: fall back to an unlocked refresh
+            token = await this.performSilentRefresh();
+          }
+          return token;
+        }
+      : (): Promise<string | null> => this.performSilentRefresh();
+
+    this.refreshPromise = run().finally(() => {
       this.refreshPromise = null;
     });
 
@@ -110,7 +126,7 @@ class HttpClient {
       const json = (await res.json()) as Result<AdminAuthResponse>;
       if (json.isSuccess && json.data) {
         this.setSession(json.data);
-        return json.data.accessToken || json.data.token;
+        return json.data.accessToken || null;
       }
 
       this.clearSession();

@@ -205,8 +205,7 @@ export interface PagedLeadsResponse {
 }
 
 export interface AdminAuthResponse {
-  token: string;
-  accessToken?: string;
+  accessToken: string;
   email: string;
   fullName: string;
   role: string;

@@ -39,7 +39,6 @@ internal static class AuthSessionHelper
 
         var authResponse = new AdminAuthResponse(
             accessToken,
-            accessToken,
             adminUser.Email,
             adminUser.FullName,
             adminUser.Role);
@@ -49,7 +48,6 @@ internal static class AuthSessionHelper
 }
 
 public record AdminAuthResponse(
-    string Token,
     string AccessToken,
     string Email,
     string FullName,

@@ -89,13 +89,18 @@ const fail = (route: Route) =>
 
 export async function mockAdminApi(context: BrowserContext, options: AdminMockOptions = {}) {
   const writes: string[] = [];
-  await context.addInitScript(() => sessionStorage.setItem('clinic_admin_token', 'e2e-mock-token'));
+  const refreshCalls: string[] = [];
 
   await context.route(/:5145\/api\//, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const path = url.pathname.replace(/^\/api/, '');
 
+    // The admin layout restores the in-memory session through the refresh cookie.
+    if (request.method() === 'POST' && path === '/auth/refresh') {
+      refreshCalls.push(path);
+      return ok(route, { accessToken: 'e2e-mock-token', email: 'e2e@example.test', fullName: 'E2E', role: 'Admin' });
+    }
     if (request.method() !== 'GET') {
       writes.push(`${request.method()} ${path}`);
       return route.abort();
@@ -132,7 +137,7 @@ export async function mockAdminApi(context: BrowserContext, options: AdminMockOp
     }
   });
 
-  return { writes };
+  return { writes, refreshCalls };
 }
 
 /** Replaces window.confirm with a recorder that returns the configured answer. */
