@@ -88,3 +88,42 @@ test('locale breakdown renders zeros when the API has no locale data', async ({ 
   await expect(tiles).toHaveCount(3);
   await expect(tiles.first()).toContainText('%0');
 });
+
+// The WhatsApp and phone KPI cards show that channel's trend over the range.
+test('channel cards show a sparkline with the peak and hover details', async ({ page, context }) => {
+  const wa = [0, 1, 0, 5, 2, 0, 3];
+  const ph = [1, 0, 0, 2, 0, 0, 1];
+  const dailyTrend = wa.map((w, i) => ({
+    date: `2026-11-2${i}`, label: `2${i} Kas`, whatsApp: w, phone: ph[i], total: w + ph[i],
+  }));
+  await mockAdminApi(context, {
+    handlers: {
+      '/leads/summary': (route) =>
+        route.fulfill({
+          contentType: 'application/json',
+          body: JSON.stringify({
+            isSuccess: true, message: '', errors: [],
+            data: {
+              totalClicks: 15, whatsAppClicks: 11, phoneClicks: 4, byCampaign: [], byPage: [], dailyTrend,
+              hourlyDistribution: [], businessHoursClicks: 0, afterHoursClicks: 0, previousPeriod: null,
+            },
+          }),
+        }),
+    },
+  });
+  await page.goto('/admin');
+
+  const waSpark = page.getByTestId('sparkline-whatsApp');
+  const phSpark = page.getByTestId('sparkline-phone');
+  await expect(waSpark).toContainText('Son 30 Gün · günlük');
+  await expect(waSpark).toContainText('Zirve: 5 · 23 Kas');
+  await expect(phSpark).toContainText('Zirve: 2 · 23 Kas');
+  // One line vertex per day.
+  const d = await waSpark.locator('svg path').nth(1).getAttribute('d');
+  expect(d!.match(/[ML]/g)).toHaveLength(7);
+
+  const box = (await waSpark.locator('svg').boundingBox())!;
+  await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2);
+  await expect(waSpark).toContainText('3 · 26 Kas');
+  await expect(waSpark).not.toContainText('Zirve');
+});

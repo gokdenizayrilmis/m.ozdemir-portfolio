@@ -13,6 +13,7 @@ import {
 } from '@/types';
 import AnimatedCounter from '@/components/admin/AnimatedCounter';
 import LocaleBreakdown from '@/components/admin/LocaleBreakdown';
+import ChannelSparkline from '@/components/admin/ChannelSparkline';
 import { useAdminToast } from '@/components/admin/AdminToast';
 import AdminLoadError from '@/components/admin/AdminLoadError';
 
@@ -421,6 +422,9 @@ export default function AdminOverviewDashboard() {
     };
   }, [hourlyStats]);
 
+  const rangeLabel =
+    RANGE_OPTIONS.find((o) => o.value === range)?.label ?? 'Seçili aralık';
+
   const waSharePercent =
     summary.totalClicks > 0
       ? Math.round((summary.whatsAppClicks / summary.totalClicks) * 100)
@@ -600,6 +604,13 @@ export default function AdminOverviewDashboard() {
               </div>
             </div>
 
+            <ChannelSparkline
+              data={summary.dailyTrend}
+              channel="whatsApp"
+              rangeLabel={rangeLabel}
+              hourly={range === 'today'}
+            />
+
             <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
               <ChangeBadge
                 changePercent={waChange}
@@ -637,6 +648,13 @@ export default function AdminOverviewDashboard() {
                 <Phone className="w-5 h-5" />
               </div>
             </div>
+
+            <ChannelSparkline
+              data={summary.dailyTrend}
+              channel="phone"
+              rangeLabel={rangeLabel}
+              hourly={range === 'today'}
+            />
 
             <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
               <ChangeBadge
