@@ -577,6 +577,8 @@ export default function Header({
                     <Link
                       key={targetLocale}
                       href={localizePath(cleanPathname, targetLocale)}
+                      hrefLang={targetLocale}
+                      aria-current={isActive ? 'true' : undefined}
                       onClick={() => setMobileMenuOpen(false)}
                       className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
                         isActive
