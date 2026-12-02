@@ -272,7 +272,6 @@ export default async function BlogDetailPage({ params }: PageProps) {
                 callLabel={dict.buttons.callClinic}
                 whatsappLabel={dict.buttons.whatsappReach}
                 layout="stack"
-                sourcePageSlug={`/blog/${blog.slug}`}
               />
             </div>
           </aside>
@@ -398,7 +397,6 @@ export default async function BlogDetailPage({ params }: PageProps) {
                 callLabel={dict.buttons.callClinic}
                 whatsappLabel={dict.buttons.whatsappReach}
                 layout="stack"
-                sourcePageSlug={`/blog/${blog.slug}`}
               />
             </div>
           </div>

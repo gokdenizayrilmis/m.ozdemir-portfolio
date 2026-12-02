@@ -9,6 +9,7 @@ import AdminStatusPills, {
   AdminStatusFilter,
 } from '@/components/admin/AdminStatusPills';
 import AdminTableSkeleton from '@/components/admin/AdminTableSkeleton';
+import AdminLoadError from '@/components/admin/AdminLoadError';
 import AdminPublishToggle from '@/components/admin/AdminPublishToggle';
 import ConfirmDialog from '@/components/admin/ConfirmDialog';
 import { useAdminToast } from '@/components/admin/AdminToast';
@@ -33,6 +34,7 @@ export default function AdminTreatmentsPage() {
   const [treatments, setTreatments] = useState<Treatment[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<AdminStatusFilter>('all');
@@ -56,11 +58,16 @@ export default function AdminTreatmentsPage() {
   const loadData = async () => {
     setLoading(true);
     const [tList, cList] = await Promise.all([
-      treatmentService.getAll(undefined, false),
-      categoryService.getAll(),
+      treatmentService.getAllStrict(false),
+      categoryService.getAllStrict(),
     ]);
-    setTreatments(tList);
-    setCategories(cList);
+    if (tList && cList) {
+      setTreatments(tList);
+      setCategories(cList);
+      setLoadError(false);
+    } else {
+      setLoadError(true);
+    }
     setLoading(false);
   };
 
@@ -229,7 +236,8 @@ export default function AdminTreatmentsPage() {
         <button
           type="button"
           onClick={handleOpenCreate}
-          className="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-sm transition"
+          disabled={loading || loadError}
+          className="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-sm transition"
         >
           <Plus className="w-4 h-4" />
           <span>Yeni Tedavi Ekle</span>
@@ -280,6 +288,10 @@ export default function AdminTreatmentsPage() {
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
         {loading ? (
           <AdminTableSkeleton rows={6} columns={5} />
+        ) : loadError ? (
+          <div className="p-4">
+            <AdminLoadError title="Tedaviler yüklenemedi" onRetry={loadData} />
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">

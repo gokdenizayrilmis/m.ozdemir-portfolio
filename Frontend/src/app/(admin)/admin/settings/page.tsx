@@ -7,6 +7,7 @@ import { authService, settingsService } from '@/services';
 import { SiteSettings, SiteSettingsTranslation, SupportedTranslationLocale } from '@/types';
 import { SETTINGS_SUB_ITEMS } from '@/components/admin/AdminSidebar';
 import { useAdminToast } from '@/components/admin/AdminToast';
+import AdminLoadError from '@/components/admin/AdminLoadError';
 import {
   Save,
   Loader2,
@@ -41,14 +42,20 @@ function AdminSettingsContent() {
     message: string;
   } | null>(null);
 
+  const [loadError, setLoadError] = useState(false);
+
+  // Strict load: on failure we show an error instead of placeholder settings,
+  // otherwise "Save" would overwrite the real clinic settings with defaults.
+  const loadSettings = async () => {
+    setLoading(true);
+    const data = await settingsService.getSettingsStrict();
+    if (data) setSettings(data);
+    setLoadError(!data);
+    setLoading(false);
+  };
+
   useEffect(() => {
-    async function load() {
-      setLoading(true);
-      const data = await settingsService.getSettings();
-      setSettings(data);
-      setLoading(false);
-    }
-    load();
+    loadSettings();
   }, []);
 
   const handleTabChange = (tab: string) => {
@@ -150,6 +157,14 @@ function AdminSettingsContent() {
       showToast(res.message || 'Şifre değiştirilemedi.', 'error');
     }
   };
+
+  if (!loading && loadError) {
+    return (
+      <div className="max-w-5xl">
+        <AdminLoadError title="Klinik ayarları yüklenemedi" onRetry={loadSettings} />
+      </div>
+    );
+  }
 
   if (loading || !settings) {
     return (

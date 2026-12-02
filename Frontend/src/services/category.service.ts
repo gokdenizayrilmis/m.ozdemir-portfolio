@@ -73,6 +73,14 @@ export const FALLBACK_CATEGORIES: Category[] = [
 ];
 
 export const categoryService = {
+  /** Admin loader: `null` on failure instead of placeholder categories. */
+  async getAllStrict(): Promise<Category[] | null> {
+    const res = await httpClient.get<Category[]>(API_ENDPOINTS.CATEGORIES.BASE, {
+      cache: 'no-store',
+    });
+    return res.isSuccess && Array.isArray(res.data) ? res.data : null;
+  },
+
   async getAll(): Promise<Category[]> {
     const res = await httpClient.get<Category[]>(API_ENDPOINTS.CATEGORIES.BASE, {
       next: { revalidate: 3600 },

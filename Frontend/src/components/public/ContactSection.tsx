@@ -76,7 +76,6 @@ export default function ContactSection({
                   <div className="flex flex-col gap-2">
                     <TrackedPhoneLink
                       phone={phone}
-                      sourcePageSlug="/"
                       ariaSuffix={dict.buttons.phoneAriaSuffix}
                       className="group flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-peach-50/50 hover:bg-peach-50 border border-bronze-200/80 hover:border-bronze-400 transition-all"
                     >
@@ -94,7 +93,6 @@ export default function ContactSection({
                     {secondPhone.trim() && (
                       <TrackedPhoneLink
                         phone={secondPhone}
-                        sourcePageSlug="/"
                         ariaSuffix={dict.buttons.phoneAriaSuffix}
                         className="group flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-peach-50/50 hover:bg-peach-50 border border-bronze-200/80 hover:border-bronze-400 transition-all"
                       >

@@ -25,7 +25,7 @@ export default function StickyMobileBar({
   );
 
   const handleWhatsAppClick = () => {
-    trackConversionClick('WhatsAppClick', window.location.pathname);
+    trackConversionClick('WhatsAppClick');
   };
 
   return (

@@ -268,7 +268,6 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
                 callLabel={dict.buttons.callClinic}
                 whatsappLabel={dict.buttons.whatsappReach}
                 layout="stack"
-                sourcePageSlug={`/${treatment.slug}`}
               />
             </div>
           </aside>

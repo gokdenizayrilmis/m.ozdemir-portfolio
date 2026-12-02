@@ -151,7 +151,6 @@ export default function ClinicHighlightsSection({
           callLabel={dict.buttons.callUs}
           whatsappLabel={dict.buttons.whatsappReach}
           layout="centered"
-          sourcePageSlug="/"
           className="pt-1"
         />
 

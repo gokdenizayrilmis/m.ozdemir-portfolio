@@ -37,13 +37,16 @@ export function getStoredUtmData(): UtmData {
   }
 }
 
+/**
+ * Records a WhatsApp / phone conversion. The source page is always the real
+ * browser path (e.g. `/en/blog/x`) so leads can be attributed per locale.
+ */
 export function trackConversionClick(
-  conversionType: 'WhatsAppClick' | 'PhoneClick',
-  sourcePageSlug?: string
+  conversionType: 'WhatsAppClick' | 'PhoneClick'
 ): void {
   if (typeof window === 'undefined') return;
 
-  const currentPath = sourcePageSlug || window.location.pathname;
+  const currentPath = window.location.pathname || '/';
   const throttleKey = `${conversionType}:${currentPath}`;
   const now = Date.now();
   const lastTrackedAt = recentClickTimestamps.get(throttleKey) ?? 0;
@@ -105,8 +108,8 @@ export function useUtmTracker() {
   }, []);
 
   const trackClick = useCallback(
-    (conversionType: 'WhatsAppClick' | 'PhoneClick', sourcePageSlug?: string) => {
-      trackConversionClick(conversionType, sourcePageSlug);
+    (conversionType: 'WhatsAppClick' | 'PhoneClick') => {
+      trackConversionClick(conversionType);
     },
     []
   );

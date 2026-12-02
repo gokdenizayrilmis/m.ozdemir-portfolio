@@ -90,6 +90,18 @@ export const FALLBACK_TREATMENTS: Treatment[] = [
 ];
 
 export const treatmentService = {
+  /**
+   * Admin loader: never returns placeholder data. `null` means the API call
+   * failed and the admin UI must not allow edits based on this list.
+   */
+  async getAllStrict(onlyPublished: boolean = false): Promise<Treatment[] | null> {
+    const res = await httpClient.get<Treatment[]>(
+      API_ENDPOINTS.TREATMENTS.LIST(undefined, onlyPublished),
+      { cache: 'no-store' }
+    );
+    return res.isSuccess && Array.isArray(res.data) ? res.data : null;
+  },
+
   async getAll(
     categorySlug?: string,
     onlyPublished: boolean = true

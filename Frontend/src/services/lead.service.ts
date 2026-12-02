@@ -18,14 +18,17 @@ export const leadService = {
         const jsonBlob = new Blob([JSON.stringify(payload)], {
           type: 'application/json',
         });
-        navigator.sendBeacon(endpointUrl, jsonBlob);
-        return {
-          isSuccess: true,
-          message: 'Mikro-dönüşüm kaydedildi.',
-          errors: [],
-        };
+        // sendBeacon returns false when the browser refuses to queue the
+        // request (payload/quota limits, some privacy modes); fall back to fetch.
+        if (navigator.sendBeacon(endpointUrl, jsonBlob)) {
+          return {
+            isSuccess: true,
+            message: 'Mikro-dönüşüm kaydedildi.',
+            errors: [],
+          };
+        }
       } catch {
-        // Fallback to fetch if sendBeacon fails
+        // Fall through to fetch if sendBeacon throws
       }
     }
 
@@ -35,22 +38,13 @@ export const leadService = {
     });
   },
 
-  async getSummary(range: LeadRangeFilter = '30d'): Promise<LeadsSummary> {
+  /** Returns `null` when the API call fails, so callers never show fake zeros. */
+  async getSummary(range: LeadRangeFilter = '30d'): Promise<LeadsSummary | null> {
     const res = await httpClient.get<LeadsSummary>(
       API_ENDPOINTS.LEADS.SUMMARY(range),
       { cache: 'no-store', timeoutMs: 5000 }
     );
-    return (
-      res.data || {
-        totalClicks: 0,
-        whatsAppClicks: 0,
-        phoneClicks: 0,
-        byCampaign: [],
-        byPage: [],
-        dailyTrend: [],
-        previousPeriod: null,
-      }
-    );
+    return res.isSuccess && res.data ? res.data : null;
   },
 
   async getPagedLeads(params: {
@@ -59,19 +53,12 @@ export const leadService = {
     page?: number;
     pageSize?: number;
     search?: string;
-  }): Promise<PagedLeadsResponse> {
+  }): Promise<PagedLeadsResponse | null> {
     const res = await httpClient.get<PagedLeadsResponse>(
       API_ENDPOINTS.LEADS.LIST(params),
       { cache: 'no-store', timeoutMs: 5000 }
     );
-    return (
-      res.data || {
-        items: [],
-        totalCount: 0,
-        page: params.page || 1,
-        pageSize: params.pageSize || 10,
-      }
-    );
+    return res.isSuccess && res.data ? res.data : null;
   },
 
   async downloadCsv(

@@ -33,7 +33,7 @@ export default function HeroShowcase({
   const heroBgUrl = '/corporate/hero-showroom.jpg';
 
   const handleWhatsAppClick = () => {
-    trackConversionClick('WhatsAppClick', '/');
+    trackConversionClick('WhatsAppClick');
   };
 
   return (

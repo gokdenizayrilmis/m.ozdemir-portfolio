@@ -5,7 +5,6 @@ import { formatPhoneNumber } from '@/utils/cn';
 
 interface TrackedPhoneLinkProps {
   phone: string;
-  sourcePageSlug?: string;
   ariaSuffix?: string;
   className?: string;
   children?: React.ReactNode;
@@ -13,7 +12,6 @@ interface TrackedPhoneLinkProps {
 
 export default function TrackedPhoneLink({
   phone,
-  sourcePageSlug,
   ariaSuffix = 'numarasını ara',
   className,
   children,
@@ -21,7 +19,7 @@ export default function TrackedPhoneLink({
   return (
     <a
       href={`tel:${formatPhoneNumber(phone)}`}
-      onClick={() => trackConversionClick('PhoneClick', sourcePageSlug)}
+      onClick={() => trackConversionClick('PhoneClick')}
       aria-label={`${phone} ${ariaSuffix}`}
       dir="ltr"
       className={className}

@@ -2,6 +2,17 @@ import { SITE_URL } from '@/constants/api-endpoints';
 import { FaqItem, SiteSettings, Treatment, BlogPost } from '@/types';
 import { getEffectiveUpdatedAt, parseValidDate } from '@/utils/date';
 import { DEFAULT_LOCALE, localizePath, type Locale } from '@/i18n/config';
+import { extractPostalCode, parseOpeningHours } from '@/utils/opening-hours';
+
+/** Serializes JSON-LD so CMS text can never close the surrounding <script> tag. */
+function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
 
 interface JsonLdProps {
   type: 'Clinic' | 'Treatment' | 'Blog';
@@ -22,54 +33,42 @@ export default function JsonLdSchema({
 }: JsonLdProps) {
   const schemas: object[] = [];
 
-  // 1. Clinic & Physician Schema (Base)
-  const clinicSchema = {
-    '@context': 'https://schema.org',
-    '@type': ['MedicalClinic', 'Physician'],
-    '@id': `${url}/#clinic`,
-    name: settings?.clinicName || 'Prof. Dr. Mustafa Özdemir Dermatoloji Kliniği',
-    alternateName: 'Prof. Dr. Mustafa Özdemir',
-    url: url,
-    telephone: settings?.phoneNumbers?.[0] || '+905522656436',
-    email: settings?.email || 'mustafaozdemir@yahoo.com',
-    priceRange: '$$',
-    medicalSpecialty: [
-      'https://schema.org/Dermatology',
-      'https://schema.org/MedicalSpecialty',
-    ],
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress:
-        settings?.address ||
-        'Ataköy 7-8-9-10. Kısım Mah. Çobançeşme E-5 Yanyol Cad. Ataköy Towers B-Blok No:146',
-      addressLocality: 'Bakırköy',
-      addressRegion: 'İstanbul',
-      postalCode: '34158',
-      addressCountry: 'TR',
-    },
-    geo: {
-      '@type': 'GeoCoordinates',
-      latitude: '40.9895',
-      longitude: '28.8315',
-    },
-    openingHoursSpecification: [
-      {
-        '@type': 'OpeningHoursSpecification',
-        dayOfWeek: [
-          'Monday',
-          'Tuesday',
-          'Wednesday',
-          'Thursday',
-          'Friday',
-          'Saturday',
-        ],
-        opens: '09:30',
-        closes: '19:00',
-      },
-    ],
-  };
+  // 1. Clinic & Physician Schema — emitted once, by the root layout.
+  // Treatment and blog pages reference it through `@id` instead of repeating it.
+  if (type === 'Clinic') {
+    const streetAddress =
+      settings?.address ||
+      'Ataköy 7-8-9-10. Kısım Mah. Çobançeşme E-5 Yanyol Cad. Ataköy Towers B-Blok No:146';
+    const postalCode = extractPostalCode(streetAddress);
 
-  schemas.push(clinicSchema);
+    schemas.push({
+      '@context': 'https://schema.org',
+      '@type': ['MedicalClinic', 'Physician'],
+      '@id': `${url}/#clinic`,
+      name: settings?.clinicName || 'Prof. Dr. Mustafa Özdemir Dermatoloji Kliniği',
+      alternateName: 'Prof. Dr. Mustafa Özdemir',
+      url: url,
+      telephone: settings?.phoneNumbers?.[0] || '+905522656436',
+      email: settings?.email || 'mustafaozdemir@yahoo.com',
+      priceRange: '$$',
+      medicalSpecialty: 'https://schema.org/Dermatology',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress,
+        addressLocality: 'Bakırköy',
+        addressRegion: 'İstanbul',
+        ...(postalCode ? { postalCode } : {}),
+        addressCountry: 'TR',
+      },
+      geo: {
+        '@type': 'GeoCoordinates',
+        latitude: '40.9895',
+        longitude: '28.8315',
+      },
+      // Derived from the same CMS text the site displays, so they never drift apart.
+      openingHoursSpecification: [parseOpeningHours(settings?.workingHours)],
+    });
+  }
 
   // 2. Treatment MedicalWebPage Schema
   if (type === 'Treatment' && treatment) {
@@ -153,7 +152,7 @@ export default function JsonLdSchema({
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schemas) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schemas) }}
     />
   );
 }

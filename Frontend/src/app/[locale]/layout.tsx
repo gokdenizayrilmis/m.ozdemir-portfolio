@@ -127,7 +127,9 @@ export default async function LocalePublicLayout({
             />
           </Suspense>
           <UtmInitializer />
-          <JsonLdSchema type="Clinic" settings={settings} locale={locale} />
+          {/* Canonical (TR) settings: the clinic entity and its opening hours are
+              identical on every locale, regardless of translation drift. */}
+          <JsonLdSchema type="Clinic" settings={rawSettings} locale={locale} />
           <Header
             categories={categories}
             treatments={treatments}

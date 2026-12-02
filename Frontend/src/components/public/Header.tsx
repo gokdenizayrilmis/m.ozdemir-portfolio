@@ -66,7 +66,7 @@ export default function Header({
   const logoSrc = '/corporate/logo.png';
 
   const handlePhoneClick = () => {
-    trackConversionClick('PhoneClick', window.location.pathname);
+    trackConversionClick('PhoneClick');
   };
 
   const handleHomeSectionClick = (
@@ -349,11 +349,13 @@ export default function Header({
           </div>
 
           {/* Mobile Right Controls (Language Pill + Call + Hamburger) */}
-          <div className="flex lg:hidden items-center gap-1.5">
+          {/* Below 400px the language pill is hidden: logo + call + menu would
+              otherwise overflow, and the opened menu has its own language strip. */}
+          <div className="flex lg:hidden items-center gap-1.5 shrink-0">
             <div
               role="group"
               aria-label={dict.nav.languageLabel}
-              className={`inline-flex items-center p-0.5 rounded-full border text-[10px] font-bold ${
+              className={`hidden min-[400px]:inline-flex items-center p-0.5 rounded-full border text-[10px] font-bold ${
                 isTransparent
                   ? 'bg-white/15 border-white/25 text-white'
                   : 'bg-peach-50 border-bronze-200 text-espresso-800'

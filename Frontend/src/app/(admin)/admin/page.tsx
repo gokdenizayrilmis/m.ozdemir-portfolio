@@ -13,6 +13,7 @@ import {
 } from '@/types';
 import AnimatedCounter from '@/components/admin/AnimatedCounter';
 import { useAdminToast } from '@/components/admin/AdminToast';
+import AdminLoadError from '@/components/admin/AdminLoadError';
 
 const ConversionTrendChart = dynamic(
   () => import('@/components/admin/ConversionTrendChart'),
@@ -214,6 +215,8 @@ export default function AdminOverviewDashboard() {
   const [allTableLeads, setAllTableLeads] = useState<Lead[]>([]);
   const [loadingSummary, setLoadingSummary] = useState(true);
   const [loadingTable, setLoadingTable] = useState(true);
+  const [summaryError, setSummaryError] = useState(false);
+  const [tableError, setTableError] = useState(false);
   const [exporting, setExporting] = useState(false);
 
   // Debounce search input by 250ms
@@ -228,7 +231,8 @@ export default function AdminOverviewDashboard() {
   const loadSummary = useCallback(async (selectedRange: LeadRangeFilter) => {
     setLoadingSummary(true);
     const data = await leadService.getSummary(selectedRange);
-    setSummary(data);
+    if (data) setSummary(data);
+    setSummaryError(!data);
     setLoadingSummary(false);
   }, []);
 
@@ -240,7 +244,8 @@ export default function AdminOverviewDashboard() {
         page: 1,
         pageSize: 200,
       });
-      setAllTableLeads(data.items);
+      if (data) setAllTableLeads(data.items);
+      setTableError(!data);
       setLoadingTable(false);
     },
     []
@@ -454,6 +459,14 @@ export default function AdminOverviewDashboard() {
         </div>
       </div>
 
+      {summaryError && !loadingSummary ? (
+        <AdminLoadError
+          title="Dönüşüm özeti yüklenemedi"
+          message="Sunucuya ulaşılamadı veya istek sınırına takıldı. Gösterilecek sayılar gerçek olmayacağı için özet gizlendi."
+          onRetry={() => loadSummary(range)}
+        />
+      ) : (
+      <>
       {/* 2. 3 Animated KPI Cards */}
       {loadingSummary ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -779,7 +792,17 @@ export default function AdminOverviewDashboard() {
         </div>
       </div>
 
+      </>
+      )}
+
       {/* 5. Conversion Logs Section with Hourly Intensity Mini-Chart, Search & Enhanced Table */}
+      {tableError && !loadingTable ? (
+        <AdminLoadError
+          title="Dönüşüm kayıtları yüklenemedi"
+          message="Kayıt listesi alınamadı. Boş tablo gösterilmedi; lütfen tekrar deneyin."
+          onRetry={() => loadTableLeads(tableRange)}
+        />
+      ) : (
       <div
         ref={tableSectionRef}
         className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-5"
@@ -1225,6 +1248,7 @@ export default function AdminOverviewDashboard() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

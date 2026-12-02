@@ -32,6 +32,17 @@ export const settingsService = {
     return res.isSuccess && res.data ? res.data : FALLBACK_SETTINGS;
   },
 
+  /**
+   * Admin loader: `null` on failure. Never returns FALLBACK_SETTINGS, because
+   * saving the placeholder values would overwrite the real clinic settings.
+   */
+  async getSettingsStrict(): Promise<SiteSettings | null> {
+    const res = await httpClient.get<SiteSettings>(API_ENDPOINTS.SETTINGS.BASE, {
+      cache: 'no-store',
+    });
+    return res.isSuccess && res.data ? res.data : null;
+  },
+
   async updateSettings(
     settings: Partial<SiteSettings>
   ): Promise<Result<SiteSettings>> {

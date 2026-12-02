@@ -3,6 +3,15 @@ import { BlogPost, Result } from '@/types';
 import { httpClient } from './http-client';
 
 export const blogService = {
+  /** Admin loader: `null` on failure so an outage is not shown as an empty list. */
+  async getAllStrict(onlyPublished: boolean = false): Promise<BlogPost[] | null> {
+    const res = await httpClient.get<BlogPost[]>(
+      API_ENDPOINTS.BLOGS.LIST(undefined, onlyPublished),
+      { cache: 'no-store' }
+    );
+    return res.isSuccess && Array.isArray(res.data) ? res.data : null;
+  },
+
   async getAll(tag?: string, onlyPublished: boolean = true): Promise<BlogPost[]> {
     const isClient = typeof window !== 'undefined';
     const res = await httpClient.get<BlogPost[]>(

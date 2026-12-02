@@ -12,7 +12,6 @@ export interface ContactActionButtonsProps {
   callLabel?: string;
   whatsappLabel?: string;
   layout?: 'centered' | 'grid' | 'sticky-bar' | 'stack';
-  sourcePageSlug?: string;
   className?: string;
 }
 
@@ -29,18 +28,17 @@ export default function ContactActionButtons({
   callLabel = 'Bizi Arayın',
   whatsappLabel = "WhatsApp'tan Ulaşın",
   layout = 'centered',
-  sourcePageSlug,
   className,
 }: ContactActionButtonsProps) {
   const telUrl = `tel:${formatPhoneNumber(phone)}`;
   const whatsappUrl = createWhatsAppUrl(whatsappNumber, whatsappMessage);
 
   const handlePhoneClick = () => {
-    trackConversionClick('PhoneClick', sourcePageSlug);
+    trackConversionClick('PhoneClick');
   };
 
   const handleWhatsAppClick = () => {
-    trackConversionClick('WhatsAppClick', sourcePageSlug);
+    trackConversionClick('WhatsAppClick');
   };
 
   const isStickyBar = layout === 'sticky-bar';
