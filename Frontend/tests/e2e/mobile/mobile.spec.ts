@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../support/test';
 import { CONTENT, LOCALES, gotoAndSettle, horizontalOverflow, localized, stubLeadTracking } from '../../support/helpers';
 
 // Runs on the mobile-webkit project (iPhone 15, WebKit).

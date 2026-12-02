@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/test';
 import { CONTENT, LOCALES, gotoAndSettle, horizontalOverflow, localized } from '../support/helpers';
 
 // Regression: P1 #1 (mobile header overflow ≤360px, AR clipped on the left)

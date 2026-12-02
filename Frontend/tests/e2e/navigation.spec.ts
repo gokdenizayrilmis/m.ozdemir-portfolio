@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/test';
 import { CONTENT, gotoAndSettle } from '../support/helpers';
 
 // Regression: P2 keyboard-inaccessible dropdowns, P3 #16/#17 mobile menu,

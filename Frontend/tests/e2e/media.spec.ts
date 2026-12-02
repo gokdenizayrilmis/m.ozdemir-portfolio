@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/test';
 import { CONTENT, gotoAndSettle, scrollThrough } from '../support/helpers';
 
 // Regression: P2 images (no next/image, oversized files) and the 1.2 MB

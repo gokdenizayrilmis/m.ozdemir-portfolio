@@ -15,13 +15,11 @@ export default function AnalyticsScripts({
 }: AnalyticsScriptsProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  // Analytics only run in production builds (never on `next dev`), and can be
-  // switched off for production-mode test runs with NEXT_PUBLIC_DISABLE_ANALYTICS=true.
-  // IDs come from the CMS and are interpolated into inline scripts, so they
-  // must match the official formats.
-  const analyticsEnabled =
-    process.env.NODE_ENV === 'production' &&
-    process.env.NEXT_PUBLIC_DISABLE_ANALYTICS !== 'true';
+  // Analytics can be switched off per environment with
+  // NEXT_PUBLIC_DISABLE_ANALYTICS=true (the e2e web server sets it). IDs come
+  // from the CMS and are interpolated into inline scripts, so they must match
+  // the official formats.
+  const analyticsEnabled = process.env.NEXT_PUBLIC_DISABLE_ANALYTICS !== 'true';
   const trimmedGtmId = gtmId?.trim();
   const trimmedGa4Id = ga4Id?.trim();
   const cleanGtmId =

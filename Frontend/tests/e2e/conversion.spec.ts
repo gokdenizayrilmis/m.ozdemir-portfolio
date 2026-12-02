@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../support/test';
 import { CONTENT, gotoAndSettle, stubLeadTracking } from '../support/helpers';
 
 // Regression: P1 #3 (lead sourcePageSlug lost the locale prefix / was hardcoded "/")

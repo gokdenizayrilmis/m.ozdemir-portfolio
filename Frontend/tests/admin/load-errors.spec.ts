@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/test';
 import { fixtures, mockAdminApi } from '../support/admin-mock';
 
 // Regression: P1 #4 (admin showed placeholder data when the API failed —

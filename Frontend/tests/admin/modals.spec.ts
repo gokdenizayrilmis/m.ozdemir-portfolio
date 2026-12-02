@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/test';
 import { mockAdminApi, stubConfirm } from '../support/admin-mock';
 
 // Regression: P2 admin modals discarded unsaved changes on Escape/backdrop,

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { ANALYTICS_URL, expect, test, type Page } from '../support/test';
 import { CONTENT, LOCALES, gotoAndSettle, localized } from '../support/helpers';
 
 type JsonLd = Record<string, unknown> & { '@type'?: string | string[] };
@@ -161,12 +161,22 @@ test.describe('HTTP behaviour (P3)', () => {
     expect(wrong.status()).toBe(401);
   });
 
-  test('analytics scripts are not loaded outside production builds', async ({ page }) => {
-    const analytics: string[] = [];
-    page.on('request', (r) => {
-      if (/googletagmanager|google-analytics/.test(r.url())) analytics.push(r.url());
+  test('analytics hits never leave the browser during e2e runs', async ({ page, blockAnalytics }) => {
+    const reached: string[] = [];
+    page.on('requestfinished', (r) => {
+      if (ANALYTICS_URL.test(r.url())) reached.push(r.url());
     });
     await gotoAndSettle(page, '/');
-    expect(analytics).toEqual([]);
+
+    // Whatever the server renders (GA is enabled on a reused dev server),
+    // a direct hit attempt is cut off by the shared fixture.
+    const sent = await page.evaluate(() =>
+      fetch('https://www.google-analytics.com/g/collect?v=2&tid=G-E2ETEST', { mode: 'no-cors' })
+        .then(() => true)
+        .catch(() => false),
+    );
+    expect(sent).toBe(false);
+    expect(blockAnalytics.some((u) => u.includes('G-E2ETEST'))).toBe(true);
+    expect(reached).toEqual([]);
   });
 });

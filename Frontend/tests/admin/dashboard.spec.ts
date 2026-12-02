@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/test';
 import { mockAdminApi, mockLead } from '../support/admin-mock';
 
 // Regression: P3 #24 — the lead table fetched a single page of 200 rows and

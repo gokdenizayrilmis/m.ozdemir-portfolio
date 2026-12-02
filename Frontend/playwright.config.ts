@@ -56,5 +56,8 @@ export default defineConfig({
         url: BASE_URL,
         reuseExistingServer: true,
         timeout: 180_000,
+        // A server started by Playwright never loads GA/GTM. A reused server may,
+        // which is why tests/support/test.ts also blocks analytics requests.
+        env: { NEXT_PUBLIC_DISABLE_ANALYTICS: 'true' },
       },
 });

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../support/test';
 import { CONTENT, gotoAndSettle, runAxe, scrollThrough } from '../support/helpers';
 
 // Regression: axe-core baseline (2026-12-02) had 99 violation nodes
