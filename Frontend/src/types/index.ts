@@ -130,6 +130,10 @@ export interface Lead {
   utmSource?: string;
   utmMedium?: string;
   utmCampaign?: string;
+  gclid?: string | null;
+  gbraid?: string | null;
+  wbraid?: string | null;
+  referrer?: string | null;
   createdAt: string;
   updatedAt?: string;
 }
@@ -222,10 +226,21 @@ export interface TrackClickPayload {
   utmSource?: string;
   utmMedium?: string;
   utmCampaign?: string;
+  gclid?: string;
+  gbraid?: string;
+  wbraid?: string;
+  referrer?: string;
 }
 
+/** Attribution captured on the landing page and kept for the browser session. */
 export interface UtmData {
   utmSource?: string;
   utmMedium?: string;
   utmCampaign?: string;
+  /** Google Ads click identifiers (web, iOS app-to-web, iOS web-to-app). */
+  gclid?: string;
+  gbraid?: string;
+  wbraid?: string;
+  /** External referrer of the landing page: origin + path, no query string. */
+  referrer?: string;
 }

@@ -1,3 +1,7 @@
+using System.Text.RegularExpressions;
+using System.Text.Json.Serialization;
+using System.Security.Cryptography;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Text;
 using ClosedXML.Excel;
@@ -306,8 +310,19 @@ public record TrackClickCommand(
     string SourcePageSlug,
     string? UtmSource = null,
     string? UtmMedium = null,
-    string? UtmCampaign = null
-) : IRequest<Result<Lead>>;
+    string? UtmCampaign = null,
+    string? Gclid = null,
+    string? Gbraid = null,
+    string? Wbraid = null,
+    string? Referrer = null
+) : IRequest<Result<Lead>>
+{
+    /// <summary>Set by the controller from the request; never bound from the body.</summary>
+    [JsonIgnore] public string? UserAgent { get; init; }
+
+    /// <summary>Opaque per-client key (e.g. IP) used only for in-memory de-duplication.</summary>
+    [JsonIgnore] public string? ClientKey { get; init; }
+}
 
 public class TrackClickCommandValidator : AbstractValidator<TrackClickCommand>
 {
@@ -331,6 +346,69 @@ public class TrackClickCommandValidator : AbstractValidator<TrackClickCommand>
 
         RuleFor(x => x.UtmCampaign)
             .MaximumLength(200).WithMessage("UTM Campaign en fazla 200 karakter olabilir.");
+
+        RuleFor(x => x.Gclid)
+            .MaximumLength(300).Matches(ClickIdPattern).WithMessage("Geçersiz gclid.");
+        RuleFor(x => x.Gbraid)
+            .MaximumLength(300).Matches(ClickIdPattern).WithMessage("Geçersiz gbraid.");
+        RuleFor(x => x.Wbraid)
+            .MaximumLength(300).Matches(ClickIdPattern).WithMessage("Geçersiz wbraid.");
+
+        RuleFor(x => x.Referrer)
+            .MaximumLength(500).WithMessage("Referrer en fazla 500 karakter olabilir.");
+    }
+
+    // Google click IDs are URL-safe base64-ish tokens.
+    private const string ClickIdPattern = @"^[A-Za-z0-9_\-.~]*$";
+}
+
+/// <summary>Filters obvious bots and repeated clicks so lead statistics are not inflated.</summary>
+public static class LeadTrafficFilter
+{
+    private static readonly Regex BotUserAgent = new(
+        @"bot|crawl|spider|slurp|scrap|fetch|preview|monitor|uptime|lighthouse|pagespeed|headless|phantom|selenium|puppeteer|playwright|python|curl|wget|httpclient|okhttp|axios|node-fetch|undici|go-http|java/|libwww|postman|insomnia|facebookexternalhit",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    public static bool IsLikelyBot(string? userAgent) =>
+        string.IsNullOrWhiteSpace(userAgent) || BotUserAgent.IsMatch(userAgent);
+
+    /// <summary>Same client, channel and page within this window counts once.</summary>
+    public static readonly TimeSpan DuplicateWindow = TimeSpan.FromSeconds(30);
+
+    private static readonly ConcurrentDictionary<string, DateTime> RecentClicks = new();
+    private static long _calls;
+
+    /// <summary>Returns true when the click was already counted inside <see cref="DuplicateWindow"/>.</summary>
+    public static bool IsDuplicate(string? clientKey, string? userAgent, string conversionType, string sourcePageSlug, DateTime nowUtc)
+    {
+        if (string.IsNullOrEmpty(clientKey)) return false;
+
+        // Hash so raw IPs / user agents are never kept, even in memory keys.
+        var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            $"{clientKey}|{userAgent}|{conversionType}|{sourcePageSlug.ToLowerInvariant()}")));
+
+        if (Interlocked.Increment(ref _calls) % 256 == 0)
+        {
+            foreach (var entry in RecentClicks)
+            {
+                if (nowUtc - entry.Value > DuplicateWindow) RecentClicks.TryRemove(entry.Key, out _);
+            }
+        }
+
+        var duplicate = false;
+        RecentClicks.AddOrUpdate(
+            key,
+            nowUtc,
+            (_, last) =>
+            {
+                if (nowUtc - last <= DuplicateWindow)
+                {
+                    duplicate = true;
+                    return last; // keep the window anchored at the counted click
+                }
+                return nowUtc;
+            });
+        return duplicate;
     }
 }
 
@@ -355,6 +433,14 @@ public class TrackClickCommandHandler : IRequestHandler<TrackClickCommand, Resul
             ? "/"
             : request.SourcePageSlug.Trim();
 
+        // Bots and repeated clicks get the same success response, so they get
+        // no signal that they were filtered; nothing is stored.
+        if (LeadTrafficFilter.IsLikelyBot(request.UserAgent) ||
+            LeadTrafficFilter.IsDuplicate(request.ClientKey, request.UserAgent, conversionType, sourcePageSlug, DateTime.UtcNow))
+        {
+            return Result<Lead>.Success(null!, "Dönüşüm tıklaması başarıyla kaydedildi.");
+        }
+
         var lead = new Lead
         {
             FullName = $"[Dönüşüm] {conversionType}",
@@ -366,12 +452,19 @@ public class TrackClickCommandHandler : IRequestHandler<TrackClickCommand, Resul
             UtmSource = request.UtmSource?.Trim(),
             UtmMedium = request.UtmMedium?.Trim(),
             UtmCampaign = request.UtmCampaign?.Trim(),
+            Gclid = NullIfEmpty(request.Gclid),
+            Gbraid = NullIfEmpty(request.Gbraid),
+            Wbraid = NullIfEmpty(request.Wbraid),
+            Referrer = NullIfEmpty(request.Referrer),
             IsRead = false
         };
 
         await _repository.CreateAsync(lead, cancellationToken);
         return Result<Lead>.Success(lead, "Dönüşüm tıklaması başarıyla kaydedildi.");
     }
+
+    private static string? NullIfEmpty(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
 // 2. GetLeadsSummaryQuery
@@ -582,9 +675,9 @@ public class ExportLeadsCsvQueryHandler : IRequestHandler<ExportLeadsCsvQuery, R
         wsLeads.ShowGridLines = true;
 
         // Title Banner
-        wsLeads.Range("A1:G1").Merge();
+        wsLeads.Range("A1:H1").Merge();
         wsLeads.Cell("A1").Value = "PROF. DR. MUSTAFA ÖZDEMİR DERMATOLOJİ KLİNİĞİ — KULLANICI ETKİLEŞİM & DÖNÜŞÜM RAPORU";
-        wsLeads.Range("A1:G1").Style
+        wsLeads.Range("A1:H1").Style
             .Font.SetBold(true)
             .Font.SetFontSize(13)
             .Font.SetFontColor(XLColor.White)
@@ -594,9 +687,9 @@ public class ExportLeadsCsvQueryHandler : IRequestHandler<ExportLeadsCsvQuery, R
         wsLeads.Row(1).Height = 32;
 
         // Subtitle Banner
-        wsLeads.Range("A2:G2").Merge();
+        wsLeads.Range("A2:H2").Merge();
         wsLeads.Cell("A2").Value = $"Rapor Dönemi: {rangeLabel}   |   Oluşturulma Tarihi (TR): {trNow:dd.MM.yyyy HH:mm}   |   Listelenen Kayıt: {leads.Count} Etkileşim";
-        wsLeads.Range("A2:G2").Style
+        wsLeads.Range("A2:H2").Style
             .Font.SetBold(true)
             .Font.SetFontSize(10)
             .Font.SetFontColor(XLColor.FromHtml("#92400E"))
@@ -627,7 +720,8 @@ public class ExportLeadsCsvQueryHandler : IRequestHandler<ExportLeadsCsvQuery, R
             "Mesai Durumu",
             "Kaynak Sayfa (Slug)",
             "Reklam Kaynağı / Mecra",
-            "Kampanya (UTM Campaign)"
+            "Kampanya (UTM Campaign)",
+            "Google Ads Tıklama ID"
         };
 
         for (var col = 0; col < headers.Length; col++)
@@ -686,8 +780,9 @@ public class ExportLeadsCsvQueryHandler : IRequestHandler<ExportLeadsCsvQuery, R
             wsLeads.Cell(currentRow, 5).Value = pageSlug;
             wsLeads.Cell(currentRow, 6).Value = sourceMedium;
             wsLeads.Cell(currentRow, 7).Value = campaign;
+            wsLeads.Cell(currentRow, 8).Value = lead.Gclid ?? lead.Gbraid ?? lead.Wbraid ?? "-";
 
-            var rowRange = wsLeads.Range(currentRow, 1, currentRow, 7);
+            var rowRange = wsLeads.Range(currentRow, 1, currentRow, 8);
             rowRange.Style
                 .Font.SetFontSize(10)
                 .Font.SetFontColor(XLColor.FromHtml("#1E293B"))
@@ -742,7 +837,7 @@ public class ExportLeadsCsvQueryHandler : IRequestHandler<ExportLeadsCsvQuery, R
 
         if (leads.Count > 0)
         {
-            wsLeads.Range(headerRow, 1, currentRow - 1, 7).SetAutoFilter();
+            wsLeads.Range(headerRow, 1, currentRow - 1, 8).SetAutoFilter();
         }
 
         wsLeads.SheetView.FreezeRows(headerRow);
@@ -753,6 +848,7 @@ public class ExportLeadsCsvQueryHandler : IRequestHandler<ExportLeadsCsvQuery, R
         wsLeads.Column(5).Width = 30;
         wsLeads.Column(6).Width = 24;
         wsLeads.Column(7).Width = 30;
+        wsLeads.Column(8).Width = 34;
 
         // =========================================================================
         // SHEET 2: 30 Günlük & Kampanya Özeti (Daily Trend, Campaigns & Pages)

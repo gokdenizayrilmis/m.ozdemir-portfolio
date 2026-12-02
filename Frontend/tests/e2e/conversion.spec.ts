@@ -65,3 +65,31 @@ test('dataLayer receives the conversion event with the same source page', async 
   expect(events).toHaveLength(1);
   expect(events[0].source_page).toBe(`/ar/${CONTENT.treatmentSlug}`);
 });
+
+// P3 #25: Google Ads click IDs and the external referrer are captured on the
+// landing page and sent with the conversion, even after navigating away.
+test('gclid and the external referrer travel with the conversion', async ({ page, context }) => {
+  const leads = await stubLeadTracking(context);
+  await page.goto('/en?gclid=EAIaIQobChMI_e2e-Test.1~x&utm_campaign=brand', {
+    referer: 'https://www.google.com/search?q=private+query',
+  });
+  await page.waitForLoadState('networkidle');
+  // Internal navigation must not drop or overwrite the landing attribution.
+  await gotoAndSettle(page, `/en/${CONTENT.treatmentSlug}`);
+  await clickFirstVisible(page, 'main a[href*="wa.me"]');
+
+  await expect.poll(async () => (await leads.all(page)).length).toBe(1);
+  const [lead] = await leads.all(page);
+  expect(lead.gclid).toBe('EAIaIQobChMI_e2e-Test.1~x');
+  expect(lead.utmCampaign).toBe('brand');
+  expect(lead.referrer).toBe('https://www.google.com/search'); // query stripped
+  expect(lead.gbraid).toBeUndefined();
+});
+
+test('a malformed gclid is ignored', async ({ page, context }) => {
+  const leads = await stubLeadTracking(context);
+  await gotoAndSettle(page, '/en?gclid=%3Cscript%3E');
+  await clickFirstVisible(page, 'section a[href*="wa.me"]');
+  await expect.poll(async () => (await leads.all(page)).length).toBe(1);
+  expect((await leads.all(page))[0].gclid).toBeUndefined();
+});

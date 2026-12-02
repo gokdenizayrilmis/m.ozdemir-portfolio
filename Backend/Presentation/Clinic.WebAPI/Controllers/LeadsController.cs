@@ -20,7 +20,12 @@ public class LeadsController : BaseApiController
         [FromBody] TrackClickCommand command,
         CancellationToken cancellationToken = default)
     {
-        var result = await Mediator.Send(command, cancellationToken);
+        var enriched = command with
+        {
+            UserAgent = Request.Headers.UserAgent.ToString(),
+            ClientKey = HttpContext.Connection.RemoteIpAddress?.ToString(),
+        };
+        var result = await Mediator.Send(enriched, cancellationToken);
         return OkOrBadRequest(result);
     }
 

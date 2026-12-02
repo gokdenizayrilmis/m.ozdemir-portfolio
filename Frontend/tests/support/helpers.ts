@@ -46,6 +46,11 @@ export interface RecordedLead {
   conversionType: string;
   sourcePageSlug: string;
   utmSource?: string;
+  utmCampaign?: string;
+  gclid?: string;
+  gbraid?: string;
+  wbraid?: string;
+  referrer?: string;
   via: 'beacon' | 'fetch';
 }
 

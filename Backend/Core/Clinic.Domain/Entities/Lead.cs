@@ -15,6 +15,12 @@ public class Lead : BaseEntity
     public string? UtmSource { get; set; }
     public string? UtmMedium { get; set; }
     public string? UtmCampaign { get; set; }
+    /// <summary>Google Ads click identifiers captured on the landing URL (for offline conversion import).</summary>
+    public string? Gclid { get; set; }
+    public string? Gbraid { get; set; }
+    public string? Wbraid { get; set; }
+    /// <summary>External referrer of the visit's landing page (origin + path, no query).</summary>
+    public string? Referrer { get; set; }
     public bool IsRead { get; set; } = false;
 }
 

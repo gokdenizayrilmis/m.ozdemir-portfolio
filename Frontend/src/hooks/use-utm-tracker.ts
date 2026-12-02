@@ -8,6 +8,25 @@ const STORAGE_KEY = 'clinic_utm_data';
 const CLICK_COOLDOWN_MS = 5000;
 const recentClickTimestamps = new Map<string, number>();
 
+const CLICK_ID_PATTERN = /^[A-Za-z0-9_\-.~]{1,300}$/;
+
+function clickId(params: URLSearchParams, name: string): string | undefined {
+  const value = params.get(name)?.trim();
+  return value && CLICK_ID_PATTERN.test(value) ? value : undefined;
+}
+
+/** External referrer without query/fragment (they can carry personal data). */
+function externalReferrer(): string | undefined {
+  try {
+    if (!document.referrer) return undefined;
+    const ref = new URL(document.referrer);
+    if (ref.origin === window.location.origin) return undefined;
+    return `${ref.origin}${ref.pathname}`.slice(0, 500);
+  } catch {
+    return undefined;
+  }
+}
+
 export function initializeUtmTracking(): void {
   if (typeof window === 'undefined') return;
 
@@ -16,10 +35,22 @@ export function initializeUtmTracking(): void {
     const utmSource = urlParams.get('utm_source') || undefined;
     const utmMedium = urlParams.get('utm_medium') || undefined;
     const utmCampaign = urlParams.get('utm_campaign') || undefined;
+    const gclid = clickId(urlParams, 'gclid');
+    const gbraid = clickId(urlParams, 'gbraid');
+    const wbraid = clickId(urlParams, 'wbraid');
+    const referrer = externalReferrer();
 
-    if (utmSource || utmMedium || utmCampaign) {
-      const data: UtmData = { utmSource, utmMedium, utmCampaign };
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    const stored = getStoredUtmData();
+    const hasCampaign = Boolean(utmSource || utmMedium || utmCampaign || gclid || gbraid || wbraid);
+
+    // A new campaign landing replaces the previous attribution; otherwise
+    // only the first external referrer of the session is kept.
+    const next: UtmData = hasCampaign
+      ? { utmSource, utmMedium, utmCampaign, gclid, gbraid, wbraid, referrer: referrer ?? stored.referrer }
+      : { ...stored, referrer: stored.referrer ?? referrer };
+
+    if (JSON.stringify(next) !== JSON.stringify(stored)) {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     }
   } catch {
     // SessionStorage might fail in strict private modes; gracefully ignore.
@@ -96,6 +127,10 @@ export function trackConversionClick(
       utmSource: utm.utmSource,
       utmMedium: utm.utmMedium,
       utmCampaign: utm.utmCampaign,
+      gclid: utm.gclid,
+      gbraid: utm.gbraid,
+      wbraid: utm.wbraid,
+      referrer: utm.referrer,
     });
   } catch {
     // Non-blocking catch
