@@ -45,3 +45,46 @@ test('caps the table at 2,000 rows and says so', async ({ page, context }) => {
   expect(Math.max(...requests.map((r) => Number(r.split(':')[0])))).toBe(10);
   await expect(page.getByRole('status').filter({ hasText: 'Bu aralıkta 2500 kayıt var' })).toBeVisible();
 });
+
+// BUG-03 follow-up: the conversion summary lists how many conversions came
+// from each site language.
+test('conversion summary shows the TR / EN / AR breakdown', async ({ page, context }) => {
+  const summary = {
+    totalClicks: 30, whatsAppClicks: 22, phoneClicks: 8,
+    byCampaign: [], byPage: [], dailyTrend: [], hourlyDistribution: [],
+    businessHoursClicks: 0, afterHoursClicks: 0, previousPeriod: null,
+    byLocale: [
+      { locale: 'tr', total: 21, whatsApp: 15, phone: 6 },
+      { locale: 'en', total: 6, whatsApp: 5, phone: 1 },
+      { locale: 'ar', total: 3, whatsApp: 2, phone: 1 },
+    ],
+  };
+  await mockAdminApi(context, {
+    handlers: {
+      '/leads/summary': (route) =>
+        route.fulfill({
+          contentType: 'application/json',
+          body: JSON.stringify({ isSuccess: true, message: '', errors: [], data: summary }),
+        }),
+    },
+  });
+  await page.goto('/admin');
+
+  const breakdown = page.getByTestId('locale-breakdown');
+  await expect(breakdown).toBeVisible();
+  for (const [locale, count, pct] of [['tr', '21', '%70'], ['en', '6', '%20'], ['ar', '3', '%10']]) {
+    const tile = breakdown.locator(`li[data-locale="${locale}"]`);
+    await expect(tile).toContainText(locale.toUpperCase());
+    await expect(tile).toContainText(count);
+    await expect(tile).toContainText(pct);
+  }
+  await expect(breakdown.getByRole('img')).toHaveAttribute('aria-label', 'TR %70, EN %20, AR %10');
+});
+
+test('locale breakdown renders zeros when the API has no locale data', async ({ page, context }) => {
+  await mockAdminApi(context);
+  await page.goto('/admin');
+  const tiles = page.getByTestId('locale-breakdown').locator('li');
+  await expect(tiles).toHaveCount(3);
+  await expect(tiles.first()).toContainText('%0');
+});

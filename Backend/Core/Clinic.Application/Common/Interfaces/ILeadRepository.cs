@@ -5,6 +5,7 @@ namespace Clinic.Application.Common.Interfaces;
 public record LeadNameCount(string Name, int Count);
 public record LeadDailyTypeCount(string Date, string ConversionType, int Count);
 public record LeadHourlyTypeCount(int Hour, string ConversionType, int Count);
+public record LeadPageTypeCount(string PageSlug, string ConversionType, int Count);
 
 public record LeadSummaryAggregation(
     int WhatsAppClicks,
@@ -12,7 +13,8 @@ public record LeadSummaryAggregation(
     List<LeadNameCount> ByCampaign,
     List<LeadNameCount> ByPage,
     List<LeadDailyTypeCount> DailyByType,
-    List<LeadHourlyTypeCount> HourlyByType
+    List<LeadHourlyTypeCount> HourlyByType,
+    List<LeadPageTypeCount>? ByPageType = null
 );
 
 public interface ILeadRepository

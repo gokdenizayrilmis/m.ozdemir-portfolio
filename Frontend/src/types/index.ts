@@ -186,6 +186,15 @@ export interface LeadsSummary {
   totalChangePercent?: number | null;
   whatsAppChangePercent?: number | null;
   phoneChangePercent?: number | null;
+  byLocale?: LocaleClickStat[] | null;
+}
+
+/** Conversions per site language, derived from the clicked page path. */
+export interface LocaleClickStat {
+  locale: 'tr' | 'en' | 'ar' | string;
+  total: number;
+  whatsApp: number;
+  phone: number;
 }
 
 export interface PagedLeadsResponse {

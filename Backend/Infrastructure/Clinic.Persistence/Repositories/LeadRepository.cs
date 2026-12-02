@@ -84,6 +84,22 @@ public class LeadRepository : ILeadRepository
                 new BsonDocument("$sort", new BsonDocument("count", -1))
             });
 
+            facets.Add("byPageType", new BsonArray
+            {
+                new BsonDocument("$group", new BsonDocument
+                {
+                    {
+                        "_id",
+                        new BsonDocument
+                        {
+                            { "page", new BsonDocument("$ifNull", new BsonArray { "$SourcePageSlug", "/" }) },
+                            { "conversionType", "$ConversionType" }
+                        }
+                    },
+                    { "count", new BsonDocument("$sum", 1) }
+                })
+            });
+
             facets.Add("dailyByType", new BsonArray
             {
                 new BsonDocument("$group", new BsonDocument
@@ -194,6 +210,20 @@ public class LeadRepository : ILeadRepository
             }
         }
 
+        var byPageType = new List<LeadPageTypeCount>();
+        if (resultDoc.TryGetValue("byPageType", out var pageTypeVal) && pageTypeVal.IsBsonArray)
+        {
+            foreach (var item in pageTypeVal.AsBsonArray)
+            {
+                var doc = item.AsBsonDocument;
+                var idDoc = doc["_id"].AsBsonDocument;
+                var page = idDoc.GetValue("page", "/") is { IsString: true } p ? p.AsString : "/";
+                var type = idDoc.GetValue("conversionType", string.Empty) is { IsString: true } t ? t.AsString : string.Empty;
+                var count = doc.GetValue("count", 0).ToInt32();
+                byPageType.Add(new LeadPageTypeCount(page, type, count));
+            }
+        }
+
         var dailyByType = new List<LeadDailyTypeCount>();
         if (resultDoc.TryGetValue("dailyByType", out var dailyVal) && dailyVal.IsBsonArray)
         {
@@ -228,7 +258,8 @@ public class LeadRepository : ILeadRepository
             byCampaign,
             byPage,
             dailyByType,
-            hourlyByType);
+            hourlyByType,
+            byPageType);
     }
 
     public async Task<(List<Lead> Items, int TotalCount)> GetPagedAsync(

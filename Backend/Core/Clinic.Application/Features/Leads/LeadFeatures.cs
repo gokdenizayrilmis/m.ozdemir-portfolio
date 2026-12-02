@@ -54,8 +54,12 @@ public record LeadsSummaryDto(
     int? PreviousTotalClicks,
     double? TotalChangePercent,
     double? WhatsAppChangePercent,
-    double? PhoneChangePercent
+    double? PhoneChangePercent,
+    List<LocaleClickStatDto>? ByLocale = null
 );
+
+/// <summary>Clicks per site language, derived from the source page path prefix (/en, /ar; anything else is tr).</summary>
+public record LocaleClickStatDto(string Locale, int Total, int WhatsApp, int Phone);
 
 public record PagedLeadsResponse(
     List<Lead> Items,
@@ -73,6 +77,38 @@ public static class LeadRangeHelper
     public static bool IsBusinessHour(int hour) => hour >= BusinessHourStart && hour < BusinessHourEnd;
 
     public static string BusinessHoursLabel => $"{BusinessHourStart:00}:00-{BusinessHourEnd:00}:00";
+
+    public static readonly string[] SiteLocales = { "tr", "en", "ar" };
+
+    /// <summary>Site language of a tracked page path: "/en/..." → en, "/ar/..." → ar, everything else → tr.</summary>
+    public static string LocaleFromPath(string? path)
+    {
+        var p = (path ?? string.Empty).Trim().ToLowerInvariant();
+        if (!p.StartsWith('/')) p = "/" + p;
+        foreach (var locale in new[] { "en", "ar" })
+        {
+            if (p == "/" + locale || p.StartsWith("/" + locale + "/") || p.StartsWith("/" + locale + "?"))
+                return locale;
+        }
+        return "tr";
+    }
+
+    public static List<LocaleClickStatDto> BuildLocaleBreakdown(IEnumerable<LeadPageTypeCount>? byPageType)
+    {
+        var rows = (byPageType ?? Enumerable.Empty<LeadPageTypeCount>())
+            .Select(x => (Locale: LocaleFromPath(x.PageSlug), x.ConversionType, x.Count))
+            .ToList();
+
+        return SiteLocales
+            .Select(locale =>
+            {
+                var items = rows.Where(r => r.Locale == locale).ToList();
+                var wa = items.Where(r => string.Equals(r.ConversionType, LeadConversionTypes.WhatsAppClick, StringComparison.OrdinalIgnoreCase)).Sum(r => r.Count);
+                var ph = items.Where(r => string.Equals(r.ConversionType, LeadConversionTypes.PhoneClick, StringComparison.OrdinalIgnoreCase)).Sum(r => r.Count);
+                return new LocaleClickStatDto(locale, wa + ph, wa, ph);
+            })
+            .ToList();
+    }
 
     private static readonly string[] TrMonths =
     {
@@ -425,7 +461,8 @@ public class GetLeadsSummaryQueryHandler : IRequestHandler<GetLeadsSummaryQuery,
             previousPeriod?.PreviousTotalClicks,
             previousPeriod?.TotalChangePercent,
             previousPeriod?.WhatsAppChangePercent,
-            previousPeriod?.PhoneChangePercent);
+            previousPeriod?.PhoneChangePercent,
+            LeadRangeHelper.BuildLocaleBreakdown(currentAgg.ByPageType));
 
         return Result<LeadsSummaryDto>.Success(summary);
     }

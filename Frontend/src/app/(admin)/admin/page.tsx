@@ -12,6 +12,7 @@ import {
   LeadsSummary,
 } from '@/types';
 import AnimatedCounter from '@/components/admin/AnimatedCounter';
+import LocaleBreakdown from '@/components/admin/LocaleBreakdown';
 import { useAdminToast } from '@/components/admin/AdminToast';
 import AdminLoadError from '@/components/admin/AdminLoadError';
 
@@ -558,6 +559,8 @@ export default function AdminOverviewDashboard() {
                 <Award className="w-5 h-5" />
               </div>
             </div>
+
+            <LocaleBreakdown stats={summary.byLocale} />
 
             <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
               <ChangeBadge
