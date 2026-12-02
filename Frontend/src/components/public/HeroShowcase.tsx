@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import Image from '@/components/public/MediaImage';
 import { m } from 'motion/react';
 import { SiteSettings } from '@/types';
 import { trackConversionClick } from '@/hooks/use-utm-tracker';

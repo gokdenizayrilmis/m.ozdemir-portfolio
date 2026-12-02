@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import Image from '@/components/public/MediaImage';
 import { useEffect, useId, useRef, useState } from 'react';
 import { FadeIn } from '@/components/public/MotionPrimitives';
 import { DEFAULT_LOCALE, getDictionary, type Locale } from '@/i18n';

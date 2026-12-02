@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import Image from '@/components/public/MediaImage';
 import Link from 'next/link';
 import { BlogPost } from '@/types';
 import { estimateReadingMinutes, resolveMediaUrl } from '@/utils/cn';

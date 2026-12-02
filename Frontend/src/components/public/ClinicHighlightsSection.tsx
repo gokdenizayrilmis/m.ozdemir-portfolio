@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import Image from '@/components/public/MediaImage';
 import { SiteSettings } from '@/types';
 import ContactActionButtons from '@/components/public/ContactActionButtons';
 import { FadeIn } from '@/components/public/MotionPrimitives';

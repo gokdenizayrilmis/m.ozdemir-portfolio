@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import Image from '@/components/public/MediaImage';
 import Link from 'next/link';
 import { Treatment } from '@/types';
 import { ArrowRight } from 'lucide-react';

@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import Image from '@/components/public/MediaImage';
 import ImageLightboxModal from '@/components/public/ImageLightboxModal';
 import { Award, ZoomIn } from 'lucide-react';
 import { DEFAULT_LOCALE, getDictionary, type Locale } from '@/i18n';

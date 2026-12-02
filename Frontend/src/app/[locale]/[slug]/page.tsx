@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import Image from '@/components/public/MediaImage';
 import { Metadata } from 'next';
 import { buildPageMetadata } from '@/utils/seo';
 import { notFound } from 'next/navigation';

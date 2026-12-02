@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import Image from '@/components/public/MediaImage';
 import { FadeIn } from '@/components/public/MotionPrimitives';
 import ImageLightboxModal from '@/components/public/ImageLightboxModal';
 import { ExternalLink, ShieldCheck, ZoomIn } from 'lucide-react';
