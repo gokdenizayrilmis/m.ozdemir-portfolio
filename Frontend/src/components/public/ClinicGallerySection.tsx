@@ -151,6 +151,12 @@ export default function ClinicGallerySection({
     );
   };
 
+  const enforceSilent = (e: React.SyntheticEvent<HTMLVideoElement>) => {
+    const video = e.currentTarget;
+    if (!video.muted) video.muted = true;
+    if (video.volume !== 0) video.volume = 0;
+  };
+
   const toggleInlineVideo = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     const video = inlineVideoRef.current;
@@ -170,6 +176,10 @@ export default function ClinicGallerySection({
   useEffect(() => {
     const video = inlineVideoRef.current;
     if (!video) return;
+
+    video.defaultMuted = true;
+    video.muted = true;
+    video.volume = 0;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (reducedMotion.matches) {
@@ -301,6 +311,7 @@ export default function ClinicGallerySection({
                     muted
                     loop
                     playsInline
+                    onVolumeChange={enforceSilent}
                     src={item.src}
                     className={`w-full h-full object-cover ${item.objectPositionClassName ?? 'object-center'} group-hover:scale-[1.03] transition-transform duration-700`}
                   />
@@ -463,6 +474,8 @@ export default function ClinicGallerySection({
                 muted
                 loop
                 playsInline
+                onLoadedMetadata={enforceSilent}
+                onVolumeChange={enforceSilent}
                 className="max-h-[60dvh] sm:max-h-[64dvh] w-auto max-w-full rounded-2xl shadow-2xl border border-white/10 object-contain"
               />
             ) : (
