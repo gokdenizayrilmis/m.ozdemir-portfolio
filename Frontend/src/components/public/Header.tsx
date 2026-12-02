@@ -59,6 +59,21 @@ export default function Header({
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // While the mobile menu is open: lock background scrolling and close on Escape.
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
   // Transparent only when on Home Page and at the top of the page
   const isTransparent = isHomePage && !isScrolled && !mobileMenuOpen;
 
@@ -434,6 +449,8 @@ export default function Header({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-menu"
               className={`p-2 rounded-lg focus:outline-none transition ${
                 isTransparent
                   ? 'text-white hover:bg-white/15'
@@ -452,7 +469,12 @@ export default function Header({
 
         {/* Mobile Menu Dropdown */}
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-white border-b border-bronze-200 px-6 py-6 shadow-xl space-y-3 max-h-[82vh] overflow-y-auto">
+          <div
+            id="mobile-menu"
+            // Height leaves room for the header (5rem) and the sticky contact bar
+            // (~4.5rem + safe area) so the last items are never hidden behind it.
+            className="lg:hidden bg-white border-b border-bronze-200 px-6 py-6 shadow-xl space-y-3 max-h-[calc(100dvh-9.5rem-env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain"
+          >
             <Link
               href={localizePath('/', locale)}
               onClick={(e) => handleHomeSectionClick(e)}

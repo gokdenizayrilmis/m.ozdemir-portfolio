@@ -84,9 +84,25 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // A missing or malformed body is a client error (400), not a server error.
+  let body: { secret?: unknown; paths?: unknown } | null;
   try {
-    const body = await request.json();
-    const { secret, paths } = body ?? {};
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { message: 'Geçersiz istek gövdesi (JSON bekleniyor).' },
+      { status: 400 }
+    );
+  }
+  if (!body || typeof body !== 'object') {
+    return NextResponse.json(
+      { message: 'Geçersiz istek gövdesi (JSON bekleniyor).' },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const { secret, paths } = body;
 
     if (!isSecretValid(secret, expectedSecret)) {
       return NextResponse.json(

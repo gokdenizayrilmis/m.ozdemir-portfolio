@@ -113,6 +113,7 @@ export default function ClinicGallerySection({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inlineVideoRef = useRef<HTMLVideoElement>(null);
   const userPausedVideoRef = useRef(false);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -401,12 +402,12 @@ export default function ClinicGallerySection({
                 {activeIndex + 1} / {galleryItems.length}
               </span>
             </div>
-            <h1
+            <h2
               id={dialogTitleId}
               className="text-sm sm:text-base font-sans font-bold text-white truncate"
             >
               {activeItem.title}
-            </h1>
+            </h2>
           </div>
 
           <form method="dialog" className="shrink-0">
@@ -423,7 +424,24 @@ export default function ClinicGallerySection({
 
         <div
           dir="ltr"
-          className="relative flex-1 min-h-0 bg-[#0E0B09] flex items-center justify-center px-3 py-4 sm:px-14 sm:py-6 overflow-hidden"
+          // Horizontal swipe (touch) navigates between gallery items.
+          onTouchStart={(e) => {
+            const t = e.touches[0];
+            touchStartRef.current = { x: t.clientX, y: t.clientY };
+          }}
+          onTouchEnd={(e) => {
+            const start = touchStartRef.current;
+            touchStartRef.current = null;
+            if (!start) return;
+            const t = e.changedTouches[0];
+            const dx = t.clientX - start.x;
+            const dy = t.clientY - start.y;
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+              if (dx < 0) showNext();
+              else showPrevious();
+            }
+          }}
+          className="relative flex-1 min-h-0 bg-[#0E0B09] flex items-center justify-center px-3 py-4 sm:px-14 sm:py-6 overflow-hidden touch-pan-y"
         >
           <button
             type="button"

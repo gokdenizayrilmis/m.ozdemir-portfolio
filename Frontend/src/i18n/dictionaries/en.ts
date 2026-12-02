@@ -5,9 +5,10 @@ const en: Dictionary = {
     defaultTitle: 'Prof. Dr. Mustafa Özdemir | Dermatology & Laser Clinic Istanbul',
     titleTemplate: '%s | Prof. Dr. Mustafa Özdemir',
     defaultDescription:
-      'At Prof. Dr. Mustafa Özdemir Clinic in Ataköy Towers, Istanbul: acne, pigmentation, laser treatments, dermoscopic mole screening, HPV care, and hair disorder treatments.',
+      "Prof. Dr. Mustafa Özdemir's dermatology clinic at Ataköy Towers, Istanbul: acne, pigmentation, laser, dermoscopic mole screening, HPV and hair disorders.",
   },
   nav: {
+    skipToContent: 'Skip to content',
     home: 'Home',
     about: 'About',
     clinic: 'Our Clinic',

@@ -143,13 +143,25 @@ export default async function LocalePublicLayout({
           {/* Canonical (TR) settings: the clinic entity and its opening hours are
               identical on every locale, regardless of translation drift. */}
           <JsonLdSchema type="Clinic" settings={rawSettings} locale={locale} />
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-espresso-900 focus:text-white focus:text-sm focus:font-semibold focus:shadow-lg"
+          >
+            {dict.nav.skipToContent}
+          </a>
           <Header
             categories={categories}
             treatments={treatments}
             settings={settings}
             locale={locale}
           />
-          <main className="flex-grow pt-20 lg:pt-[84px]">{children}</main>
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="flex-grow pt-20 lg:pt-[84px] focus:outline-none"
+          >
+            {children}
+          </main>
           <Footer
             categories={categories}
             settings={settings}

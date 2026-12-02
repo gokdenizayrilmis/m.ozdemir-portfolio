@@ -3,9 +3,10 @@ const tr = {
     defaultTitle: 'Prof. Dr. Mustafa Özdemir | Dermatoloji & Lazer Kliniği Bakırköy',
     titleTemplate: '%s | Prof. Dr. Mustafa Özdemir',
     defaultDescription:
-      "İstanbul Bakırköy Ataköy Towers'ta Prof. Dr. Mustafa Özdemir kliniğinde akne, leke, lazer tedavileri, ben taraması, HPV genital siğil ve saç hastalıkları tedavisi.",
+      "Bakırköy Ataköy Towers'ta Prof. Dr. Mustafa Özdemir: akne, leke, lazer tedavileri, ben taraması, HPV genital siğil ve saç hastalıkları tedavisi.",
   },
   nav: {
+    skipToContent: 'İçeriğe atla',
     home: 'Anasayfa',
     about: 'Hakkımızda',
     clinic: 'Kliniğimiz',

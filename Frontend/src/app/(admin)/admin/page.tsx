@@ -129,6 +129,9 @@ function buildFallbackHourlyDistribution(items: Lead[]): HourlyClickStat[] {
   return buckets;
 }
 
+const TABLE_PAGE_SIZE = 200; // backend maximum
+const TABLE_MAX_PAGES = 10; // up to 2,000 rows in the table
+
 function matchesLeadSearch(lead: Lead, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
@@ -217,6 +220,8 @@ export default function AdminOverviewDashboard() {
   const [loadingTable, setLoadingTable] = useState(true);
   const [summaryError, setSummaryError] = useState(false);
   const [tableError, setTableError] = useState(false);
+  const [tableTotalInRange, setTableTotalInRange] = useState(0);
+  const tableLoadIdRef = useRef(0);
   const [exporting, setExporting] = useState(false);
 
   // Debounce search input by 250ms
@@ -238,14 +243,48 @@ export default function AdminOverviewDashboard() {
 
   const loadTableLeads = useCallback(
     async (selectedRange: LeadRangeFilter) => {
+      // Ignore results of an older load if the range changed meanwhile.
+      const loadId = ++tableLoadIdRef.current;
+      const isStale = () => loadId !== tableLoadIdRef.current;
       setLoadingTable(true);
-      const data = await leadService.getPagedLeads({
+      // The API returns at most 200 rows per page. Search, filters and the
+      // hourly chart run client-side, so fetch every page in the range (up to
+      // TABLE_MAX_PAGES, which keeps us well inside the admin read rate limit).
+      const first = await leadService.getPagedLeads({
         range: selectedRange,
         page: 1,
-        pageSize: 200,
+        pageSize: TABLE_PAGE_SIZE,
       });
-      if (data) setAllTableLeads(data.items);
-      setTableError(!data);
+      if (isStale()) return;
+      if (!first) {
+        setTableError(true);
+        setLoadingTable(false);
+        return;
+      }
+      const items = [...first.items];
+      const pagesNeeded = Math.ceil(first.totalCount / TABLE_PAGE_SIZE);
+      const lastPage = Math.min(pagesNeeded, TABLE_MAX_PAGES);
+      let failed = false;
+      for (let p = 2; p <= lastPage; p++) {
+        const next = await leadService.getPagedLeads({
+          range: selectedRange,
+          page: p,
+          pageSize: TABLE_PAGE_SIZE,
+        });
+        if (isStale()) return;
+        if (!next) {
+          failed = true;
+          break;
+        }
+        items.push(...next.items);
+      }
+      if (failed) {
+        setTableError(true);
+      } else {
+        setAllTableLeads(items);
+        setTableTotalInRange(first.totalCount);
+        setTableError(false);
+      }
       setLoadingTable(false);
     },
     []
@@ -814,6 +853,16 @@ export default function AdminOverviewDashboard() {
             <h3 className="font-heading font-bold tracking-tight text-slate-900 text-base tabular-nums">
               Dönüşüm &amp; Tıklama Kayıtları ({effectiveTotalCount})
             </h3>
+
+            {tableTotalInRange > allTableLeads.length && (
+              <span
+                role="status"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium"
+              >
+                Bu aralıkta {tableTotalInRange} kayıt var; en yeni {allTableLeads.length} kayıt
+                gösteriliyor. Tamamı için Excel raporunu kullanın.
+              </span>
+            )}
 
             {debouncedSearch && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-xs font-medium">

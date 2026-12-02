@@ -15,6 +15,17 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Slugs are lowercase: /kategori/DERMATOLOJI → /kategori/dermatoloji (one
+  // canonical URL per page). Percent-escapes (%C3%87…) are left untouched.
+  const lowercased = pathname.replace(/%[0-9A-Fa-f]{2}|[A-Z]/g, (m) =>
+    m.length === 1 ? m.toLowerCase() : m
+  );
+  if (lowercased !== pathname) {
+    const url = request.nextUrl.clone();
+    url.pathname = lowercased;
+    return NextResponse.redirect(url, 308);
+  }
+
   // Redirect explicit /tr or /tr/* to clean root URLs
   if (pathname === `/${DEFAULT_LOCALE}`) {
     const url = request.nextUrl.clone();
