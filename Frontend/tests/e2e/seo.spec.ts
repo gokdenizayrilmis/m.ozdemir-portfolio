@@ -95,9 +95,29 @@ test.describe('Titles and social tags (P2)', () => {
       const ogUrl = await meta('meta[property="og:url"]');
       const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
       expect(ogUrl).toBe(canonical);
-      expect(await meta('meta[name="twitter:card"]')).toMatch(/^summary(_large_image)?$/);
+      expect(await meta('meta[name="twitter:card"]')).toBe('summary_large_image');
+
+      // Every page has a share image; pages without their own use the clinic photo.
+      const ogImage = await meta('meta[property="og:image"]');
+      expect(ogImage).toMatch(/^https?:\/\//);
+      expect(await meta('meta[name="twitter:image"]')).toBe(ogImage);
+      const hasOwnImage = path.includes(CONTENT.treatmentSlug) || path.includes('/blog/');
+      if (hasOwnImage) {
+        expect(ogImage).not.toContain('/corporate/og-default.jpg');
+      } else {
+        expect(ogImage).toMatch(/\/corporate\/og-default\.jpg$/);
+        expect(await meta('meta[property="og:image:width"]')).toBe('1200');
+        expect(await meta('meta[property="og:image:height"]')).toBe('630');
+      }
     });
   }
+
+  test('default share image is served and small enough for WhatsApp previews', async ({ request }) => {
+    const res = await request.get('/corporate/og-default.jpg');
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toContain('image/jpeg');
+    expect((await res.body()).length).toBeLessThan(300 * 1024);
+  });
 
   for (const locale of LOCALES) {
     test(`home ${locale}: meta description ≤ 160 characters`, async ({ page }) => {

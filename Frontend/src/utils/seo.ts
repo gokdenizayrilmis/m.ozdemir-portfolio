@@ -4,6 +4,16 @@ import type { Dictionary } from '@/i18n';
 
 export const SITE_NAME = 'Prof. Dr. Mustafa Özdemir Kliniği';
 
+/**
+ * Share image for pages without their own (home, lists, KVKK): a 1200×630
+ * crop of the clinic hero photo. Resolved against the layout's metadataBase.
+ */
+export const DEFAULT_OG_IMAGE = {
+  url: '/corporate/og-default.jpg',
+  width: 1200,
+  height: 630,
+} as const;
+
 // A title segment that starts with the doctor's name (TR/EN or AR spelling).
 const BRAND_START =
   /^(?:prof\.?\s*dr\.?\s*)?mustafa\s+özdemir|^(?:أ\.د\.\s*)?مصطفى\s+أوزدمير/iu;
@@ -55,7 +65,9 @@ export function buildPageMetadata({
 }: PageMetadataInput): Pick<Metadata, 'title' | 'description' | 'openGraph' | 'twitter'> {
   const core = stripBrand(title);
   const fullTitle = dict.meta.titleTemplate.replace('%s', core);
-  const images = image ? [{ url: image, alt: imageAlt || core }] : undefined;
+  const ogImage = image
+    ? { url: image, alt: imageAlt || core }
+    : { ...DEFAULT_OG_IMAGE, alt: imageAlt || core };
 
   return {
     title: core,
@@ -70,13 +82,13 @@ export function buildPageMetadata({
         (l) => LOCALE_META[l].ogLocale
       ),
       type,
-      images,
+      images: [ogImage],
     },
     twitter: {
-      card: image ? 'summary_large_image' : 'summary',
+      card: 'summary_large_image',
       title: fullTitle,
       description,
-      images: image ? [image] : undefined,
+      images: [ogImage.url],
     },
   };
 }
