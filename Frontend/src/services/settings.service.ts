@@ -1,13 +1,14 @@
 import { API_ENDPOINTS } from '@/constants/api-endpoints';
 import { Result, SiteSettings } from '@/types';
 import { httpClient } from './http-client';
+import { isBackendOffline, placeholderOrThrow } from './backend-availability';
 
 export const FALLBACK_SETTINGS: SiteSettings = {
   id: 'default-settings',
   clinicName: 'Prof. Dr. Mustafa Özdemir Dermatoloji & Lazer Kliniği',
   address:
     'Ataköy 7-8-9-10. Kısım Mah. Çobançeşme E-5 Yanyol Cad. Ataköy Towers B-Blok No:146, 34158 Bakırköy/İstanbul',
-  phoneNumbers: ['+90 552 265 64 36', '0 553 794 26 00'],
+  phoneNumbers: ['+90 552 265 64 36', '0212 823 40 90'],
   whatsAppNumber: '905522656436',
   email: 'mustafaozdemir@yahoo.com',
   workingHours: 'Pazartesi - Cumartesi: 10:00 - 17:00',
@@ -29,7 +30,11 @@ export const settingsService = {
       API_ENDPOINTS.SETTINGS.BASE,
       isClient ? { cache: 'no-store' } : { next: { revalidate: 3600 } }
     );
-    return res.isSuccess && res.data ? res.data : FALLBACK_SETTINGS;
+    if (res.isSuccess && res.data) return res.data;
+    if (isBackendOffline(res)) {
+      return placeholderOrThrow(FALLBACK_SETTINGS, 'settings');
+    }
+    return FALLBACK_SETTINGS;
   },
 
   /**

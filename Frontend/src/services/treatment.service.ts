@@ -1,6 +1,7 @@
 import { API_ENDPOINTS } from '@/constants/api-endpoints';
 import { Result, Treatment } from '@/types';
 import { httpClient } from './http-client';
+import { isBackendOffline, placeholderOrThrow } from './backend-availability';
 
 export const FALLBACK_TREATMENTS: Treatment[] = [
   {
@@ -116,17 +117,13 @@ export const treatmentService = {
       return res.data;
     }
 
-    const isBackendOffline =
-      res.errors?.includes('NetworkError') ||
-      res.errors?.includes('ServerError');
-
-    if (isBackendOffline) {
-      if (categorySlug) {
-        return FALLBACK_TREATMENTS.filter(
-          (t) => t.categorySlug === categorySlug
-        );
-      }
-      return FALLBACK_TREATMENTS;
+    if (isBackendOffline(res)) {
+      return placeholderOrThrow(
+        categorySlug
+          ? FALLBACK_TREATMENTS.filter((t) => t.categorySlug === categorySlug)
+          : FALLBACK_TREATMENTS,
+        'treatments'
+      );
     }
 
     return [];
@@ -142,12 +139,11 @@ export const treatmentService = {
       return res.data;
     }
 
-    const isBackendOffline =
-      res.errors?.includes('NetworkError') ||
-      res.errors?.includes('ServerError');
-
-    if (isBackendOffline) {
-      return FALLBACK_TREATMENTS.find((t) => t.slug === slug) || null;
+    if (isBackendOffline(res)) {
+      return placeholderOrThrow(
+        FALLBACK_TREATMENTS.find((t) => t.slug === slug) || null,
+        `treatment ${slug}`
+      );
     }
 
     return null;

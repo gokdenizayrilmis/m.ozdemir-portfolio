@@ -303,6 +303,13 @@ const en: Dictionary = {
     homeCta: 'Back to Home',
     blogCta: 'Blog Articles',
   },
+  errorPage: {
+    title: 'This Page Can’t Be Loaded Right Now',
+    description:
+      'We are having a temporary technical issue. Please try again in a few seconds; you can always reach us by WhatsApp or phone for appointments and questions.',
+    retryCta: 'Try Again',
+    homeCta: 'Back to Home',
+  },
   categoryDetail: {
     home: 'Home',
     badge: 'Clinical Specialty',

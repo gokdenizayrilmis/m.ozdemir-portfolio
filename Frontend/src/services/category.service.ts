@@ -1,6 +1,7 @@
 import { API_ENDPOINTS } from '@/constants/api-endpoints';
 import { Category } from '@/types';
 import { httpClient } from './http-client';
+import { isBackendOffline, placeholderOrThrow } from './backend-availability';
 
 export const FALLBACK_CATEGORIES: Category[] = [
   {
@@ -88,6 +89,9 @@ export const categoryService = {
     if (res.isSuccess && Array.isArray(res.data)) {
       return res.data.length > 0 ? res.data : FALLBACK_CATEGORIES;
     }
+    if (isBackendOffline(res)) {
+      return placeholderOrThrow(FALLBACK_CATEGORIES, 'categories');
+    }
     return FALLBACK_CATEGORIES;
   },
 
@@ -100,12 +104,11 @@ export const categoryService = {
       return res.data;
     }
 
-    const isBackendOffline =
-      res.errors?.includes('NetworkError') ||
-      res.errors?.includes('ServerError');
-
-    if (isBackendOffline) {
-      return FALLBACK_CATEGORIES.find((c) => c.slug === slug) || null;
+    if (isBackendOffline(res)) {
+      return placeholderOrThrow(
+        FALLBACK_CATEGORIES.find((c) => c.slug === slug) || null,
+        `category ${slug}`
+      );
     }
 
     return null;

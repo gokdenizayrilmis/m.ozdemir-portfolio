@@ -301,6 +301,13 @@ const tr = {
     homeCta: 'Ana Sayfaya Dön',
     blogCta: 'Blog Yazıları',
   },
+  errorPage: {
+    title: 'Sayfa Şu An Yüklenemiyor',
+    description:
+      'Geçici bir teknik sorun yaşıyoruz. Lütfen birkaç saniye sonra tekrar deneyin; randevu ve sorularınız için bize WhatsApp veya telefonla her zaman ulaşabilirsiniz.',
+    retryCta: 'Tekrar Dene',
+    homeCta: 'Ana Sayfaya Dön',
+  },
   categoryDetail: {
     home: 'Ana Sayfa',
     badge: 'Klinik Uzmanlık Alanı',

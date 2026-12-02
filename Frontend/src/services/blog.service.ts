@@ -1,6 +1,7 @@
 import { API_ENDPOINTS } from '@/constants/api-endpoints';
 import { BlogPost, Result } from '@/types';
 import { httpClient } from './http-client';
+import { isBackendOffline, placeholderOrThrow } from './backend-availability';
 
 export const blogService = {
   /** Admin loader: `null` on failure so an outage is not shown as an empty list. */
@@ -18,7 +19,8 @@ export const blogService = {
       API_ENDPOINTS.BLOGS.LIST(tag, onlyPublished),
       isClient ? { cache: 'no-store' } : { next: { revalidate: 3600 } }
     );
-    return res.isSuccess && res.data ? res.data : [];
+    if (res.isSuccess && res.data) return res.data;
+    return isBackendOffline(res) ? placeholderOrThrow([], 'blogs') : [];
   },
 
   async getBySlug(slug: string): Promise<BlogPost | null> {
@@ -26,7 +28,8 @@ export const blogService = {
       API_ENDPOINTS.BLOGS.BY_SLUG(slug),
       { next: { revalidate: 3600 } }
     );
-    return res.isSuccess && res.data ? res.data : null;
+    if (res.isSuccess && res.data) return res.data;
+    return isBackendOffline(res) ? placeholderOrThrow(null, `blog ${slug}`) : null;
   },
 
   async create(blog: Partial<BlogPost>): Promise<Result<BlogPost>> {
