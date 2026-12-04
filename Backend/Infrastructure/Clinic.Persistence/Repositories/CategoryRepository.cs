@@ -20,4 +20,11 @@ public class CategoryRepository : BaseSlugMongoRepository<Category>, ICategoryRe
             .ThenBy(x => x.Title)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<bool> AnyAsync(CancellationToken cancellationToken = default)
+    {
+        return await Collection
+            .Find(x => !x.IsDeleted)
+            .AnyAsync(cancellationToken);
+    }
 }

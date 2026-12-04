@@ -1,6 +1,7 @@
 using Clinic.Application.Common.Extensions;
 using Clinic.Application.Common.Interfaces;
 using Clinic.Application.Common.Models;
+using Clinic.Application.Common.Validation;
 using Clinic.Domain.Entities;
 using FluentValidation;
 using MediatR;
@@ -229,9 +230,7 @@ public class ChangeAdminPasswordCommandValidator : AbstractValidator<ChangeAdmin
     {
         RuleFor(x => x.AdminUserId).NotEmpty().WithMessage("Kullanıcı kimliği doğrulanamadı.");
         RuleFor(x => x.CurrentPassword).NotEmpty().WithMessage("Mevcut şifre zorunludur.");
-        RuleFor(x => x.NewPassword)
-            .NotEmpty().WithMessage("Yeni şifre zorunludur.")
-            .MinimumLength(6).WithMessage("Yeni şifre en az 6 karakter olmalıdır.");
+        RuleFor(x => x.NewPassword).AdminPassword();
     }
 }
 

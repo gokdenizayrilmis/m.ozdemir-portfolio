@@ -30,6 +30,21 @@ public class AdminUserRepository : IAdminUserRepository
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<List<AdminUser>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.AdminUsers
+            .Find(x => !x.IsDeleted)
+            .SortBy(x => x.CreatedAt)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<bool> AnyAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.AdminUsers
+            .Find(x => !x.IsDeleted)
+            .AnyAsync(cancellationToken);
+    }
+
     public async Task CreateAsync(AdminUser adminUser, CancellationToken cancellationToken = default)
     {
         await _context.AdminUsers.InsertOneAsync(adminUser, cancellationToken: cancellationToken);
