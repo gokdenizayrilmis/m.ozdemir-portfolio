@@ -1,26 +1,26 @@
 using Clinic.Application.Common.Interfaces;
+using Clinic.Infrastructure.Settings;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace Clinic.Infrastructure.Storage;
 
+/// <summary>
+/// Stores media on the local file system under <see cref="StorageSettings.UploadsPath"/>
+/// (a Render persistent disk in production). Public URLs are always "/uploads/{folder}/{file}".
+/// </summary>
 public class LocalFileStorageService : IImageStorageService
 {
-    private readonly IWebHostEnvironment _env;
+    private const string PublicPrefix = "/uploads/";
 
-    public LocalFileStorageService(IWebHostEnvironment env)
+    private readonly string _uploadsRoot;
+
+    public LocalFileStorageService(IWebHostEnvironment env, IOptions<StorageSettings> storageOptions)
     {
-        _env = env;
-    }
-
-    private string GetUploadsRoot()
-    {
-        var webRoot = _env.WebRootPath;
-        if (string.IsNullOrWhiteSpace(webRoot))
-        {
-            webRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
-        }
-
-        return Path.GetFullPath(Path.Combine(webRoot, "uploads"));
+        _uploadsRoot = StorageSettings.ResolveUploadsRoot(
+            storageOptions.Value.UploadsPath,
+            env.WebRootPath,
+            env.ContentRootPath);
     }
 
     private static bool IsPathInsideRoot(string fullPath, string rootPath)
@@ -37,8 +37,6 @@ public class LocalFileStorageService : IImageStorageService
         string folder = "general",
         CancellationToken cancellationToken = default)
     {
-        var uploadsRoot = GetUploadsRoot();
-
         var cleanSubFolder = string.IsNullOrWhiteSpace(folder)
             ? "general"
             : folder.Trim('/', '\\');
@@ -55,10 +53,10 @@ public class LocalFileStorageService : IImageStorageService
             cleanSubFolder = "general";
         }
 
-        var targetDirectory = Path.GetFullPath(Path.Combine(uploadsRoot, cleanSubFolder));
-        if (!IsPathInsideRoot(targetDirectory, uploadsRoot))
+        var targetDirectory = Path.GetFullPath(Path.Combine(_uploadsRoot, cleanSubFolder));
+        if (!IsPathInsideRoot(targetDirectory, _uploadsRoot))
         {
-            throw new UnauthorizedAccessException("Geçersiz yükleme klasörü yolu.");
+            throw new ArgumentException("Geçersiz yükleme klasörü yolu.", nameof(folder));
         }
 
         Directory.CreateDirectory(targetDirectory);
@@ -71,15 +69,17 @@ public class LocalFileStorageService : IImageStorageService
 
         var safeFileName = $"{Guid.NewGuid():N}{extension}";
         var fullPath = Path.GetFullPath(Path.Combine(targetDirectory, safeFileName));
-        if (!IsPathInsideRoot(fullPath, uploadsRoot))
+        if (!IsPathInsideRoot(fullPath, _uploadsRoot))
         {
-            throw new UnauthorizedAccessException("Geçersiz dosya yolu.");
+            throw new ArgumentException("Geçersiz dosya yolu.", nameof(fileName));
         }
 
-        await using var outputStream = new FileStream(fullPath, FileMode.Create, FileAccess.Write);
-        await fileStream.CopyToAsync(outputStream, cancellationToken);
+        await using (var outputStream = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write))
+        {
+            await fileStream.CopyToAsync(outputStream, cancellationToken);
+        }
 
-        return $"/uploads/{cleanSubFolder.Replace('\\', '/')}/{safeFileName}";
+        return $"{PublicPrefix}{cleanSubFolder.Replace('\\', '/')}/{safeFileName}";
     }
 
     public Task<bool> DeleteImageAsync(string imageUrl, CancellationToken cancellationToken = default)
@@ -93,13 +93,18 @@ public class LocalFileStorageService : IImageStorageService
             pathPart = absoluteUri.AbsolutePath;
         }
 
-        var uploadsRoot = GetUploadsRoot();
-        var webRoot = Path.GetDirectoryName(uploadsRoot) ?? uploadsRoot;
-        var relativePath = pathPart.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
-        var fullPath = Path.GetFullPath(Path.Combine(webRoot, relativePath));
+        // "/uploads/treatments/x.png" -> "treatments/x.png", resolved against the uploads root
+        // (which may be a mounted disk outside wwwroot).
+        var prefixIndex = pathPart.IndexOf(PublicPrefix, StringComparison.OrdinalIgnoreCase);
+        if (prefixIndex < 0)
+            return Task.FromResult(false);
 
-        // Path traversal koruması: yalnızca wwwroot/uploads altındaki dosyalar silinebilir.
-        if (!IsPathInsideRoot(fullPath, uploadsRoot))
+        var relativePath = pathPart[(prefixIndex + PublicPrefix.Length)..]
+            .Replace('/', Path.DirectorySeparatorChar);
+        var fullPath = Path.GetFullPath(Path.Combine(_uploadsRoot, relativePath));
+
+        // Path traversal koruması: yalnızca uploads kökü altındaki dosyalar silinebilir.
+        if (!IsPathInsideRoot(fullPath, _uploadsRoot))
         {
             return Task.FromResult(false);
         }

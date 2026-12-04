@@ -17,6 +17,7 @@ public static class DependencyInjection
     {
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
         services.Configure<NextJsSettings>(configuration.GetSection(NextJsSettings.SectionName));
+        services.Configure<StorageSettings>(configuration.GetSection(StorageSettings.SectionName));
 
         var jwtSettings = configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>() ?? new JwtSettings();
 
@@ -35,7 +36,7 @@ public static class DependencyInjection
 
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
-        services.AddScoped<IImageStorageService, LocalFileStorageService>();
+        services.AddSingleton<IImageStorageService, LocalFileStorageService>();
         services.AddHttpClient<INextJsRevalidationService, NextJsRevalidationService>(client =>
         {
             client.Timeout = TimeSpan.FromSeconds(5);

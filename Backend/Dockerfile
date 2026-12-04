@@ -24,11 +24,23 @@ WORKDIR /app
 
 COPY --from=build /app/publish .
 
-# Ensure uploads directory exists at runtime
-RUN mkdir -p /app/wwwroot/uploads
+# Images committed under wwwroot/uploads become a read-only seed. The real uploads directory
+# is the Render persistent disk mounted at StorageSettings__UploadsPath; on boot the entrypoint
+# copies the seed onto it without overwriting existing files.
+RUN if [ -d /app/wwwroot/uploads ]; then mv /app/wwwroot/uploads /app/uploads-seed; fi \
+    && mkdir -p /app/wwwroot/uploads \
+    && chown "$APP_UID:$APP_UID" /app/wwwroot/uploads
 
-ENV ASPNETCORE_ENVIRONMENT=Production
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
+    && chmod 0755 /usr/local/bin/docker-entrypoint.sh
+
+ENV ASPNETCORE_ENVIRONMENT=Production \
+    StorageSettings__UploadsPath=/app/wwwroot/uploads
 EXPOSE 8080
 
-# Bind dynamically to Render's $PORT environment variable (defaults to 8080)
-ENTRYPOINT ["sh", "-c", "ASPNETCORE_URLS=http://+:${PORT:-8080} dotnet Clinic.WebAPI.dll"]
+# No `USER $APP_UID` here on purpose: Render mounts the disk as root, so the entrypoint needs
+# root once to chown it. It then execs the API as $APP_UID via setpriv (non-root at runtime).
+# Render: leave the service's "Docker Command" empty so this ENTRYPOINT/CMD is used.
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+CMD ["dotnet", "Clinic.WebAPI.dll"]
