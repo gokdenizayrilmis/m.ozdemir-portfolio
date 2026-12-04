@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import '../globals.css';
+import { interFont, jakartaFont } from '../fonts';
 
 export const metadata: Metadata = {
   title: {
@@ -18,7 +19,7 @@ export default function AdminRootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="tr" dir="ltr">
+    <html lang="tr" dir="ltr" className={`${interFont.variable} ${jakartaFont.variable}`}>
       <body className="min-h-screen flex flex-col font-sans bg-slate-50">
         {children}
       </body>
