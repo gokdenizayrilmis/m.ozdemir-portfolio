@@ -3,10 +3,12 @@ using System.Security.Claims;
 using Clinic.Application.Common.Models;
 using Clinic.Application.Features.Auth;
 using Clinic.Domain.Constants;
+using Clinic.WebAPI.Security;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace Clinic.WebAPI.Controllers;
 
@@ -16,14 +18,20 @@ public class AuthController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly IWebHostEnvironment _environment;
+    private readonly AuthCookieSettings _cookieSettings;
 
-    public AuthController(IMediator mediator, IWebHostEnvironment environment)
+    public AuthController(
+        IMediator mediator,
+        IWebHostEnvironment environment,
+        IOptions<AuthCookieSettings> cookieSettings)
     {
         _mediator = mediator;
         _environment = environment;
+        _cookieSettings = cookieSettings.Value;
     }
 
     [HttpPost("login")]
+    [ValidateRequestOrigin]
     [EnableRateLimiting(RateLimitPolicies.AuthLogin)]
     public async Task<IActionResult> Login([FromBody] LoginAdminCommand command, CancellationToken cancellationToken = default)
     {
@@ -38,6 +46,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("refresh")]
+    [ValidateRequestOrigin]
     [EnableRateLimiting(RateLimitPolicies.AuthRefresh)]
     public async Task<IActionResult> Refresh(CancellationToken cancellationToken = default)
     {
@@ -55,6 +64,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("logout")]
+    [ValidateRequestOrigin]
     [EnableRateLimiting(RateLimitPolicies.AuthRefresh)]
     public async Task<IActionResult> Logout(CancellationToken cancellationToken = default)
     {
@@ -106,12 +116,17 @@ public class AuthController : ControllerBase
     private CookieOptions BuildRefreshCookieOptions(DateTime? expiresAtUtc = null)
     {
         var isDevelopment = _environment.IsDevelopment();
+        // Production: api.drmustafaozdemir.com and drmustafaozdemir.com are the same site, so a
+        // host-only Lax cookie is sent on the site's credentialed fetches and is not blocked as a
+        // third-party cookie by Safari ITP / Chrome. SameSite=None requires Secure.
+        var sameSite = isDevelopment ? SameSiteMode.Lax : _cookieSettings.ResolveSameSiteMode();
         var options = new CookieOptions
         {
             HttpOnly = true,
-            Secure = !isDevelopment,
-            SameSite = isDevelopment ? SameSiteMode.Lax : SameSiteMode.None,
-            Path = AuthConstants.RefreshTokenCookiePath
+            Secure = !isDevelopment || sameSite == SameSiteMode.None,
+            SameSite = sameSite,
+            Path = AuthConstants.RefreshTokenCookiePath,
+            IsEssential = true
         };
 
         if (expiresAtUtc.HasValue)

@@ -6,13 +6,19 @@ using System.Text.Json;
 using System.Threading.RateLimiting;
 using Clinic.Application;
 using Clinic.Application.Common.Models;
+using Clinic.Application.Features.AdminUsers;
 using Clinic.Domain.Constants;
 using Clinic.Infrastructure;
+using Clinic.Infrastructure.Settings;
 using Clinic.Persistence;
 using Clinic.Persistence.Context;
 using Clinic.WebAPI.Middlewares;
+using Clinic.WebAPI.Security;
+using FluentValidation;
+using MediatR;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.Extensions.FileProviders;
 
 const string NextJsCorsPolicy = "NextJsCorsPolicy";
 
@@ -238,6 +244,18 @@ if (allowedOrigins.Length == 0 && builder.Environment.IsDevelopment())
     allowedOrigins = new[] { "http://localhost:3000" };
 }
 
+if (allowedOrigins.Length == 0)
+{
+    // Without an origin the API would start but reject every browser request (admin panel,
+    // lead tracking). Fail the deploy instead of shipping a silently broken API.
+    throw new InvalidOperationException(
+        "CORS origin listesi boş. Production ortamında CorsSettings__AllowedOriginsCsv tanımlanmalıdır " +
+        "(örn. https://drmustafaozdemir.com,https://www.drmustafaozdemir.com).");
+}
+
+builder.Services.AddSingleton(new AllowedOrigins(allowedOrigins));
+builder.Services.Configure<AuthCookieSettings>(builder.Configuration.GetSection(AuthCookieSettings.SectionName));
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(NextJsCorsPolicy, policy =>
@@ -252,10 +270,14 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Ensure wwwroot/uploads directory exists on startup
-var webRootPath = app.Environment.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
-var uploadsPath = Path.Combine(webRootPath, "uploads");
+// Uploads live on the Render persistent disk in production (StorageSettings__UploadsPath,
+// default /app/wwwroot/uploads). Make sure the directory exists and is writable before serving.
+var uploadsPath = StorageSettings.ResolveUploadsRoot(
+    builder.Configuration[$"{StorageSettings.SectionName}:UploadsPath"],
+    app.Environment.WebRootPath,
+    app.Environment.ContentRootPath);
 Directory.CreateDirectory(uploadsPath);
+EnsureUploadsDirectoryWritable(uploadsPath, app.Logger);
 
 // 5. Ensure MongoDB Indexes at Startup (no automatic data seeding)
 using (var scope = app.Services.CreateScope())
@@ -272,8 +294,20 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+// 5b. One-time production bootstrap (first admin + default categories) from env variables.
+await RunInitialSetupIfConfiguredAsync(app);
+
 // 6. Configure HTTP Request Pipeline
 app.UseForwardedHeaders();
+app.Use(async (context, next) =>
+{
+    // The API only returns JSON and images: never sniff, never frame, never leak the referrer.
+    var headers = context.Response.Headers;
+    headers.XContentTypeOptions = "nosniff";
+    headers.XFrameOptions = "DENY";
+    headers["Referrer-Policy"] = "no-referrer";
+    await next();
+});
 app.UseMiddleware<GlobalExceptionMiddleware>();
 app.UseResponseCompression();
 
@@ -282,7 +316,20 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseStaticFiles();
+// Only the uploads directory is public. Uploaded files are served as inert data: no MIME
+// sniffing, and a sandboxing CSP in case a file is opened directly as a document.
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsPath),
+    RequestPath = "/uploads",
+    OnPrepareResponse = ctx =>
+    {
+        var headers = ctx.Context.Response.Headers;
+        headers.XContentTypeOptions = "nosniff";
+        headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
+        headers.CacheControl = "public, max-age=2592000";
+    }
+});
 app.UseCors(NextJsCorsPolicy);
 
 app.UseAuthentication();
@@ -337,6 +384,61 @@ static bool IsTrustedInternalSsrRead(HttpContext context, string? configuredKey)
 
     return expectedBytes.Length == providedBytes.Length &&
            CryptographicOperations.FixedTimeEquals(expectedBytes, providedBytes);
+}
+
+static void EnsureUploadsDirectoryWritable(string uploadsPath, ILogger logger)
+{
+    var probe = Path.Combine(uploadsPath, $".write-test-{Guid.NewGuid():N}");
+    try
+    {
+        File.WriteAllText(probe, "ok");
+        File.Delete(probe);
+        logger.LogInformation("Medya klasörü yazılabilir: {UploadsPath}", uploadsPath);
+    }
+    catch (Exception ex)
+    {
+        // Reads keep working, but every admin image upload would fail with a 500.
+        logger.LogCritical(ex,
+            "Medya klasörüne yazılamıyor: {UploadsPath}. Render diskinin mount yolu StorageSettings__UploadsPath ile aynı olmalı " +
+            "ve container docker-entrypoint.sh ile başlatılmalıdır (disk sahipliğini uygulama kullanıcısına verir).",
+            uploadsPath);
+    }
+}
+
+static async Task RunInitialSetupIfConfiguredAsync(WebApplication app)
+{
+    var section = app.Configuration.GetSection("InitialSetup");
+    var email = section["AdminEmail"];
+    var password = section["AdminPassword"];
+    if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+    {
+        return;
+    }
+
+    var fullName = section["AdminFullName"];
+    using var scope = app.Services.CreateScope();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    try
+    {
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+        var result = await mediator.Send(new EnsureInitialSetupCommand(
+            string.IsNullOrWhiteSpace(fullName) ? "Klinik Yöneticisi" : fullName,
+            email,
+            password));
+
+        logger.LogWarning(
+            "İlk kurulum: {Summary} Güvenlik için InitialSetup__AdminPassword ortam değişkenini şimdi silin.",
+            result.Message);
+    }
+    catch (ValidationException ex)
+    {
+        logger.LogCritical("İlk kurulum yapılmadı, InitialSetup değerleri geçersiz: {Errors}",
+            string.Join(" ", ex.Errors.Select(e => e.ErrorMessage)));
+    }
+    catch (Exception ex)
+    {
+        logger.LogCritical(ex, "İlk kurulum sırasında hata oluştu (MongoDB bağlantısını kontrol edin).");
+    }
 }
 
 static void LoadDotEnvIfExists()
