@@ -1,10 +1,36 @@
 import type {
   BlogPost,
   Category,
+  SeoMetadata,
   SiteSettings,
   Treatment,
 } from '@/types';
 import type { Dictionary, Locale } from '@/i18n';
+
+/**
+ * SEO for a non-TR page. A CMS `canonicalUrl` is written for the TR page; inheriting it
+ * would canonicalize /en and /ar to the Turkish URL and drop them from the index. So a
+ * translated page only uses its own translation's canonical (otherwise its own URL).
+ */
+function mergeLocalizedSeo(
+  base: SeoMetadata,
+  trnSeo?: Partial<SeoMetadata> | null
+): SeoMetadata {
+  const merged: SeoMetadata =
+    trnSeo && (trnSeo.metaTitle || trnSeo.metaDescription)
+      ? {
+          ...base,
+          metaTitle: trnSeo.metaTitle?.trim() || base.metaTitle,
+          metaDescription:
+            trnSeo.metaDescription?.trim() || base.metaDescription,
+          focusKeywords: trnSeo.focusKeywords?.length
+            ? trnSeo.focusKeywords
+            : base.focusKeywords,
+        }
+      : { ...base };
+
+  return { ...merged, canonicalUrl: trnSeo?.canonicalUrl?.trim() || undefined };
+}
 
 export function resolveLocalizedCategory(
   category: Category,
@@ -21,19 +47,7 @@ export function resolveLocalizedCategory(
     title: trn?.title?.trim() || fallback?.title || category.title,
     description:
       trn?.description?.trim() || fallback?.description || category.description,
-    seo:
-      trn?.seo && (trn.seo.metaTitle || trn.seo.metaDescription)
-        ? {
-            ...category.seo,
-            metaTitle: trn.seo.metaTitle?.trim() || category.seo.metaTitle,
-            metaDescription:
-              trn.seo.metaDescription?.trim() || category.seo.metaDescription,
-            focusKeywords:
-              trn.seo.focusKeywords?.length
-                ? trn.seo.focusKeywords
-                : category.seo.focusKeywords,
-          }
-        : category.seo,
+    seo: mergeLocalizedSeo(category.seo, trn?.seo),
   };
 }
 
@@ -44,7 +58,7 @@ export function resolveLocalizedTreatment(
   if (locale === 'tr') return treatment;
 
   const trn = treatment.translations?.[locale];
-  if (!trn) return treatment;
+  if (!trn) return { ...treatment, seo: mergeLocalizedSeo(treatment.seo) };
 
   return {
     ...treatment,
@@ -52,19 +66,7 @@ export function resolveLocalizedTreatment(
     summary: trn.summary?.trim() || treatment.summary,
     htmlContent: trn.htmlContent?.trim() || treatment.htmlContent,
     faqs: trn.faqs && trn.faqs.length > 0 ? trn.faqs : treatment.faqs,
-    seo:
-      trn.seo && (trn.seo.metaTitle || trn.seo.metaDescription)
-        ? {
-            ...treatment.seo,
-            metaTitle: trn.seo.metaTitle?.trim() || treatment.seo.metaTitle,
-            metaDescription:
-              trn.seo.metaDescription?.trim() || treatment.seo.metaDescription,
-            focusKeywords:
-              trn.seo.focusKeywords?.length
-                ? trn.seo.focusKeywords
-                : treatment.seo.focusKeywords,
-          }
-        : treatment.seo,
+    seo: mergeLocalizedSeo(treatment.seo, trn.seo),
   };
 }
 
@@ -75,7 +77,7 @@ export function resolveLocalizedBlog(
   if (locale === 'tr') return blog;
 
   const trn = blog.translations?.[locale];
-  if (!trn) return blog;
+  if (!trn) return { ...blog, seo: mergeLocalizedSeo(blog.seo) };
 
   return {
     ...blog,
@@ -83,19 +85,7 @@ export function resolveLocalizedBlog(
     summary: trn.summary?.trim() || blog.summary,
     htmlContent: trn.htmlContent?.trim() || blog.htmlContent,
     tags: trn.tags && trn.tags.length > 0 ? trn.tags : blog.tags,
-    seo:
-      trn.seo && (trn.seo.metaTitle || trn.seo.metaDescription)
-        ? {
-            ...blog.seo,
-            metaTitle: trn.seo.metaTitle?.trim() || blog.seo.metaTitle,
-            metaDescription:
-              trn.seo.metaDescription?.trim() || blog.seo.metaDescription,
-            focusKeywords:
-              trn.seo.focusKeywords?.length
-                ? trn.seo.focusKeywords
-                : blog.seo.focusKeywords,
-          }
-        : blog.seo,
+    seo: mergeLocalizedSeo(blog.seo, trn.seo),
   };
 }
 
