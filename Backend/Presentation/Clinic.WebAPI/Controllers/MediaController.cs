@@ -1,4 +1,5 @@
 using Clinic.Application.Common.Interfaces;
+using Clinic.Application.Common.Media;
 using Clinic.Application.Common.Models;
 using Clinic.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
@@ -12,12 +13,14 @@ namespace Clinic.WebAPI.Controllers;
 [Authorize]
 public class MediaController : ControllerBase
 {
-    private readonly IImageStorageService _imageStorageService;
+    private const long MaxUploadBytes = 10 * 1024 * 1024; // 10 MB
 
-    private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> AllowedFolders = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".jpg", ".jpeg", ".png", ".webp", ".avif", ".svg"
+        "general", "blogs", "treatments", "corporate"
     };
+
+    private readonly IImageStorageService _imageStorageService;
 
     public MediaController(IImageStorageService imageStorageService)
     {
@@ -26,7 +29,7 @@ public class MediaController : ControllerBase
 
     [HttpPost("upload")]
     [EnableRateLimiting(RateLimitPolicies.AdminMediaUpload)]
-    [RequestSizeLimit(10 * 1024 * 1024)] // 10 MB
+    [RequestSizeLimit(MaxUploadBytes + 64 * 1024)] // file + multipart overhead
     public async Task<IActionResult> UploadImage(
         [FromForm] IFormFile file,
         [FromQuery] string folder = "general",
@@ -37,18 +40,36 @@ public class MediaController : ControllerBase
             return BadRequest(Result<string>.Failure("Yüklenecek görsel dosyası seçilmedi."));
         }
 
-        var extension = Path.GetExtension(file.FileName);
-        if (!AllowedExtensions.Contains(extension))
+        if (file.Length > MaxUploadBytes)
         {
-            return BadRequest(Result<string>.Failure("Yalnızca .webp, .jpg, .jpeg, .png, .avif ve .svg formatları desteklenmektedir."));
+            return BadRequest(Result<string>.Failure("Görsel boyutu en fazla 10 MB olabilir."));
         }
 
-        await using var stream = file.OpenReadStream();
+        var targetFolder = string.IsNullOrWhiteSpace(folder) ? "general" : folder.Trim().ToLowerInvariant();
+        if (!AllowedFolders.Contains(targetFolder))
+        {
+            return BadRequest(Result<string>.Failure("Geçersiz yükleme klasörü."));
+        }
+
+        // Buffer the upload so the real format can be read from its first bytes. The client's
+        // file name and Content-Type are ignored: the stored extension comes from the content.
+        await using var buffer = new MemoryStream((int)file.Length);
+        await file.CopyToAsync(buffer, cancellationToken);
+
+        var detected = ImageFileSignature.Detect(
+            buffer.GetBuffer().AsSpan(0, (int)Math.Min(buffer.Length, ImageFileSignature.HeaderLength)));
+        if (detected is null)
+        {
+            return BadRequest(Result<string>.Failure(
+                "Dosya geçerli bir görsel değil. Yalnızca JPG, PNG, WEBP ve AVIF formatları desteklenmektedir."));
+        }
+
+        buffer.Position = 0;
         var relativePath = await _imageStorageService.UploadImageAsync(
-            stream,
-            file.FileName,
-            file.ContentType,
-            folder,
+            buffer,
+            $"image{detected.Extension}",
+            detected.ContentType,
+            targetFolder,
             cancellationToken);
 
         return Ok(Result<string>.Success(relativePath, "Görsel başarıyla yüklendi."));
