@@ -55,6 +55,7 @@ public static class ReservedSlugs
         "blogs",
         "kategori",
         "kvkk",
+        "cerez-politikasi",
         "iletisim",
         "health",
         "login",

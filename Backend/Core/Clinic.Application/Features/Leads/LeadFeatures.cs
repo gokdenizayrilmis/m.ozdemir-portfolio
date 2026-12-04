@@ -167,7 +167,9 @@ public static class LeadRangeHelper
         {
             var points = new List<DailyTrendPointDto>(24);
             var todayDate = trNow.Date;
-            var maxHour = Math.Max(trNow.Hour, 23);
+            // Today's trend ends at the current hour (Math.Max(hour, 23) always produced 23,
+            // padding the chart with empty future hours).
+            var maxHour = trNow.Hour;
 
             var hourMap = hourlyByType
                 .GroupBy(x => x.Hour)

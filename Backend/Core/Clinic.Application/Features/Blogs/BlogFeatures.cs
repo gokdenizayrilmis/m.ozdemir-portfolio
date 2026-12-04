@@ -72,7 +72,9 @@ public class CreateBlogCommandValidator : AbstractValidator<CreateBlogCommand>
     public CreateBlogCommandValidator()
     {
         RuleFor(x => x.Title).NotEmpty().WithMessage("Blog başlığı zorunludur.");
-        RuleFor(x => x.Slug).NotEmpty().WithMessage("URL Slug alanı zorunludur.");
+        RuleFor(x => x.Slug)
+            .NotEmpty().WithMessage("URL Slug alanı zorunludur.")
+            .Must(slug => slug.IsValidSlug()).WithMessage("URL slug yalnızca küçük harf (a-z), rakam ve tire içerebilir; boşluk, Türkçe karakter veya '/' kullanılamaz (örn. akne-tedavisi).");
         RuleFor(x => x.Summary).NotEmpty().WithMessage("Özet açıklama zorunludur.");
         RuleFor(x => x.HtmlContent).NotEmpty().WithMessage("Blog içeriği zorunludur.");
     }
@@ -147,7 +149,11 @@ public class UpdateBlogCommandValidator : AbstractValidator<UpdateBlogCommand>
     {
         RuleFor(x => x.Id).NotEmpty().WithMessage("Blog ID zorunludur.");
         RuleFor(x => x.Title).NotEmpty().WithMessage("Blog başlığı zorunludur.");
-        RuleFor(x => x.Slug).NotEmpty().WithMessage("URL Slug alanı zorunludur.");
+        RuleFor(x => x.Slug)
+            .NotEmpty().WithMessage("URL Slug alanı zorunludur.")
+            .Must(slug => slug.IsValidSlug()).WithMessage("URL slug yalnızca küçük harf (a-z), rakam ve tire içerebilir; boşluk, Türkçe karakter veya '/' kullanılamaz (örn. akne-tedavisi).");
+        RuleFor(x => x.Summary).NotEmpty().WithMessage("Özet açıklama zorunludur.");
+        RuleFor(x => x.HtmlContent).NotEmpty().WithMessage("Blog içeriği zorunludur.");
     }
 }
 

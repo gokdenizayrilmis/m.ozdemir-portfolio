@@ -126,6 +126,7 @@ public class CreateTreatmentCommandValidator : AbstractValidator<CreateTreatment
         RuleFor(x => x.Title).NotEmpty().WithMessage("Tedavi başlığı zorunludur.");
         RuleFor(x => x.Slug)
             .NotEmpty().WithMessage("URL Slug alanı zorunludur.")
+            .Must(slug => slug.IsValidSlug()).WithMessage("URL slug yalnızca küçük harf (a-z), rakam ve tire içerebilir; boşluk, Türkçe karakter veya '/' kullanılamaz (örn. akne-tedavisi).")
             .Must(slug => !ReservedSlugs.IsReserved(slug))
             .WithMessage("Bu URL bağlantısı (slug) sistem sayfaları tarafından ayrılmıştır. Lütfen farklı bir URL giriniz.");
         RuleFor(x => x.CategorySlug).NotEmpty().WithMessage("Kategori bilgisi zorunludur.");
@@ -137,13 +138,16 @@ public class CreateTreatmentCommandValidator : AbstractValidator<CreateTreatment
 public class CreateTreatmentCommandHandler : IRequestHandler<CreateTreatmentCommand, Result<Treatment>>
 {
     private readonly ITreatmentRepository _repository;
+    private readonly ICategoryRepository _categoryRepository;
     private readonly INextJsRevalidationService _revalidationService;
 
     public CreateTreatmentCommandHandler(
         ITreatmentRepository repository,
+        ICategoryRepository categoryRepository,
         INextJsRevalidationService revalidationService)
     {
         _repository = repository;
+        _categoryRepository = categoryRepository;
         _revalidationService = revalidationService;
     }
 
@@ -155,13 +159,19 @@ public class CreateTreatmentCommandHandler : IRequestHandler<CreateTreatmentComm
             return Result<Treatment>.Failure($"'{normalizedSlug}' URL slug değeri zaten başka bir tedavide kullanılıyor.");
         }
 
-        var normalizedCategorySlug = request.CategorySlug.ToNormalizedSlug();
+        // The category is resolved on the server; the client's CategoryId is not trusted.
+        var category = await _categoryRepository.GetBySlugAsync(request.CategorySlug, cancellationToken);
+        if (category is null)
+        {
+            return Result<Treatment>.Failure($"'{request.CategorySlug}' kategorisi bulunamadı. Lütfen listeden geçerli bir kategori seçiniz.");
+        }
+
         var treatment = new Treatment
         {
             Title = request.Title.Trim(),
             Slug = normalizedSlug,
-            CategoryId = request.CategoryId,
-            CategorySlug = normalizedCategorySlug,
+            CategoryId = category.Id,
+            CategorySlug = category.Slug,
             Summary = request.Summary.Trim(),
             HtmlContent = request.HtmlContent.SanitizeMedicalHtml(),
             CoverImageUrl = request.CoverImageUrl.ToNormalizedMediaPath(),
@@ -215,22 +225,28 @@ public class UpdateTreatmentCommandValidator : AbstractValidator<UpdateTreatment
         RuleFor(x => x.Title).NotEmpty().WithMessage("Tedavi başlığı zorunludur.");
         RuleFor(x => x.Slug)
             .NotEmpty().WithMessage("URL Slug alanı zorunludur.")
+            .Must(slug => slug.IsValidSlug()).WithMessage("URL slug yalnızca küçük harf (a-z), rakam ve tire içerebilir; boşluk, Türkçe karakter veya '/' kullanılamaz (örn. akne-tedavisi).")
             .Must(slug => !ReservedSlugs.IsReserved(slug))
             .WithMessage("Bu URL bağlantısı (slug) sistem sayfaları tarafından ayrılmıştır. Lütfen farklı bir URL giriniz.");
         RuleFor(x => x.CategorySlug).NotEmpty().WithMessage("Kategori bilgisi zorunludur.");
+        RuleFor(x => x.Summary).NotEmpty().WithMessage("Özet açıklama zorunludur.");
+        RuleFor(x => x.HtmlContent).NotEmpty().WithMessage("Tedavi içeriği zorunludur.");
     }
 }
 
 public class UpdateTreatmentCommandHandler : IRequestHandler<UpdateTreatmentCommand, Result<Treatment>>
 {
     private readonly ITreatmentRepository _repository;
+    private readonly ICategoryRepository _categoryRepository;
     private readonly INextJsRevalidationService _revalidationService;
 
     public UpdateTreatmentCommandHandler(
         ITreatmentRepository repository,
+        ICategoryRepository categoryRepository,
         INextJsRevalidationService revalidationService)
     {
         _repository = repository;
+        _categoryRepository = categoryRepository;
         _revalidationService = revalidationService;
     }
 
@@ -250,7 +266,14 @@ public class UpdateTreatmentCommandHandler : IRequestHandler<UpdateTreatmentComm
             return Result<Treatment>.Failure($"'{normalizedSlug}' URL slug değeri başka bir tedavide kullanılıyor.");
         }
 
-        var newCategorySlug = request.CategorySlug.ToNormalizedSlug();
+        var category = await _categoryRepository.GetBySlugAsync(request.CategorySlug, cancellationToken);
+        if (category is null)
+        {
+            return Result<Treatment>.Failure($"'{request.CategorySlug}' kategorisi bulunamadı. Lütfen listeden geçerli bir kategori seçiniz.");
+        }
+
+        var newCategoryId = category.Id;
+        var newCategorySlug = category.Slug;
         var trimmedTitle = request.Title.Trim();
         var trimmedSummary = request.Summary.Trim();
         var sanitizedHtml = request.HtmlContent.SanitizeMedicalHtml();
@@ -263,7 +286,7 @@ public class UpdateTreatmentCommandHandler : IRequestHandler<UpdateTreatmentComm
         var hasContentChanged =
             !string.Equals(existing.Title, trimmedTitle, StringComparison.Ordinal) ||
             !string.Equals(existing.Slug, normalizedSlug, StringComparison.Ordinal) ||
-            !string.Equals(existing.CategoryId, request.CategoryId, StringComparison.Ordinal) ||
+            !string.Equals(existing.CategoryId, newCategoryId, StringComparison.Ordinal) ||
             !string.Equals(existing.CategorySlug, newCategorySlug, StringComparison.Ordinal) ||
             !string.Equals(existing.Summary, trimmedSummary, StringComparison.Ordinal) ||
             !string.Equals(existing.HtmlContent, sanitizedHtml, StringComparison.Ordinal) ||
@@ -273,7 +296,7 @@ public class UpdateTreatmentCommandHandler : IRequestHandler<UpdateTreatmentComm
 
         existing.Title = trimmedTitle;
         existing.Slug = normalizedSlug;
-        existing.CategoryId = request.CategoryId;
+        existing.CategoryId = newCategoryId;
         existing.CategorySlug = newCategorySlug;
         existing.Summary = trimmedSummary;
         existing.HtmlContent = sanitizedHtml;
