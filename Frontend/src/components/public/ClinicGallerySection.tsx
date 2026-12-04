@@ -92,7 +92,7 @@ const CLINIC_GALLERY_MEDIA: GalleryItem[] = [
     id: 'reception-desk',
     type: 'image',
     src: '/clinic/reception-desk.jpg',
-    width: 1152,
+    width: 1536,
     height: 2048,
     gridClassName:
       'order-7 col-span-1 aspect-[4/3] lg:order-none lg:col-span-4 lg:row-span-1 lg:aspect-auto',
@@ -113,6 +113,9 @@ export default function ClinicGallerySection({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inlineVideoRef = useRef<HTMLVideoElement>(null);
   const userPausedVideoRef = useRef(false);
+  // Autoplay only on desktop without Data Saver; on mobile the poster shows until the user taps play.
+  const autoplayAllowedRef = useRef(false);
+  const userStartedVideoRef = useRef(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -164,6 +167,7 @@ export default function ClinicGallerySection({
 
     if (video.paused) {
       userPausedVideoRef.current = false;
+      userStartedVideoRef.current = true;
       video.play().catch(() => {});
       setIsInlineVideoPlaying(true);
     } else {
@@ -181,17 +185,18 @@ export default function ClinicGallerySection({
     video.muted = true;
     video.volume = 0;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (reducedMotion.matches) {
-      video.pause();
-      setIsInlineVideoPlaying(false);
-      return;
-    }
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isDesktop = window.matchMedia('(min-width: 768px)').matches;
+    const saveData =
+      (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+    autoplayAllowedRef.current = isDesktop && !reducedMotion && !saveData;
 
-    // The 1.2 MB tour video is only fetched and played while it is visible.
+    // The tour video (preload="none") is only fetched once it plays: automatically on
+    // desktop while it is visible, on mobile only after the user taps play.
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && !userPausedVideoRef.current) {
+        const wantsPlayback = autoplayAllowedRef.current || userStartedVideoRef.current;
+        if (entry.isIntersecting && wantsPlayback && !userPausedVideoRef.current) {
           video.play().then(() => setIsInlineVideoPlaying(true)).catch(() => {});
         } else if (!entry.isIntersecting && !video.paused) {
           video.pause();
@@ -367,6 +372,18 @@ export default function ClinicGallerySection({
                   </p>
                 </div>
               </button>
+
+              {isVideo && !isInlineVideoPlaying && (
+                <button
+                  type="button"
+                  onClick={toggleInlineVideo}
+                  aria-label={dict.clinicGallery.playVideoAria}
+                  title={dict.clinicGallery.playTitle}
+                  className="md:hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-16 h-16 rounded-full bg-espresso-950/55 backdrop-blur-md border border-white/30 text-white flex items-center justify-center shadow-xl active:scale-95 transition"
+                >
+                  <Play className="w-7 h-7 translate-x-0.5" />
+                </button>
+              )}
 
               {isVideo && (
                 <button
