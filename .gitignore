@@ -78,8 +78,11 @@ next-env.d.ts
 # ------------------------------------------------------------------------------
 # 3. Media Uploads & Runtime Storage
 # ------------------------------------------------------------------------------
-# Backend/Presentation/Clinic.WebAPI/wwwroot/uploads/*
-# !Backend/Presentation/Clinic.WebAPI/wwwroot/uploads/.gitkeep
+# Admin uploads live on the Render persistent disk (StorageSettings__UploadsPath), never in git.
+# Images already committed here stay tracked: the Docker image ships them as a seed that
+# docker-entrypoint.sh copies onto the disk. New local uploads are ignored.
+Backend/Presentation/Clinic.WebAPI/wwwroot/uploads/*
+!Backend/Presentation/Clinic.WebAPI/wwwroot/uploads/.gitkeep
 
 # ------------------------------------------------------------------------------
 # 4. OS & System Files

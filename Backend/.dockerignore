@@ -10,3 +10,5 @@
 **/*.log
 Dockerfile
 .dockerignore
+# Local secrets never go into the build context (Render reads env vars from the dashboard).
+**/.env
