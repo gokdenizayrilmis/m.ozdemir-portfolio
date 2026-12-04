@@ -20,6 +20,20 @@ export const test = base.extend<{ blockAnalytics: string[] }>({
         blocked.push(route.request().url());
         return route.abort('blockedbyclient');
       });
+      // A reused dev server or a production URL may have tags configured, which shows the
+      // cookie banner over page content. Start every page with consent already refused.
+      await context.addInitScript(() => {
+        try {
+          if (!localStorage.getItem('clinic_cookie_consent')) {
+            localStorage.setItem(
+              'clinic_cookie_consent',
+              JSON.stringify({ version: 1, analytics: false, marketing: false, updatedAt: new Date().toISOString() })
+            );
+          }
+        } catch {
+          // Storage can be unavailable on opaque origins (about:blank).
+        }
+      });
       await use(blocked);
     },
     { auto: true },

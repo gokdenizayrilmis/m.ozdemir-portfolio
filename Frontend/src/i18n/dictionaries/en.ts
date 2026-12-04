@@ -241,6 +241,10 @@ const en: Dictionary = {
     mapTitle: 'Clinic Location on Map',
     mapBadge: 'Ataköy Towers',
     mapIframeTitle: 'Prof. Dr. Mustafa Özdemir Clinic Map',
+    mapConsentText:
+      'The map loads from Google Maps, which receives your IP address.',
+    mapLoadButton: 'Show Map',
+    mapOpenInGoogle: 'Open in Google Maps',
   },
   buttons: {
     callUs: 'Call Us',
@@ -381,7 +385,96 @@ const en: Dictionary = {
       {
         heading: '4. Cookie Policy',
         paragraphs: [
-          'Technical and analytical cookies are used on our website to enhance visitor experience, monitor Core Web Vitals speed performance, and evaluate campaign conversions.',
+          'Only cookies and similar technologies that are strictly necessary for the website to work are used without consent. Cookies for visit statistics (Google Analytics) and advertising measurement (Google Ads) are enabled only with your explicit consent, according to the choice you make in the cookie panel shown on your first visit. See the “Cookie Policy” link at the bottom of the page for details and for how to change your choice.',
+        ],
+        bullets: [],
+      },
+    ],
+  },
+  cookieConsent: {
+    dialogLabel: 'Cookie consent',
+    title: 'Your Cookie Preferences',
+    description:
+      'We use cookies for statistics, ad measurement and Google Maps only with your consent.',
+    policyLink: 'Cookie Policy',
+    accept: 'Accept',
+    reject: 'Reject',
+    preferences: 'Preferences',
+    save: 'Save Choices',
+    alwaysOn: 'Always on',
+    necessaryTitle: 'Necessary',
+    necessaryDesc:
+      'Required for the site to work securely and to remember your cookie choice; cannot be switched off.',
+    analyticsTitle: 'Analytics',
+    analyticsDesc:
+      'Lets us measure which pages are visited, as statistics, with Google Analytics.',
+    marketingTitle: 'Marketing',
+    marketingDesc:
+      'Lets us measure how our Google Ads lead to appointment requests, and loads Google Maps in the contact section automatically.',
+    manage: 'Cookie Preferences',
+    close: 'Close',
+  },
+  cookiePolicy: {
+    metaTitle: 'Cookie Policy | Prof. Dr. Mustafa Özdemir',
+    metaDesc:
+      'Which cookies the Prof. Dr. Mustafa Özdemir Clinic website uses, why, and how you can manage your cookie preferences.',
+    pageTitle: 'Cookie Policy',
+    pageSubtitle: 'Which cookies our website uses, for what purpose and for how long',
+    manageCta: 'Change Cookie Preferences',
+    sections: [
+      {
+        heading: '1. What Are Cookies?',
+        paragraphs: [
+          'Cookies are small text files that a website stores in your browser. In this policy, similar technologies such as browser storage (localStorage / sessionStorage) are treated as cookies as well.',
+        ],
+        bullets: [],
+      },
+      {
+        heading: '2. Necessary Cookies (no consent required)',
+        paragraphs: [
+          'The following entries are used for the site to work and to remember your choices, and cannot be switched off:',
+        ],
+        bullets: [
+          'clinic_cookie_consent (localStorage): stores your cookie choice until you delete it.',
+          'clinic_utm_data (sessionStorage): remembers which campaign link brought you to the site for the browser session; it is not a cookie and is deleted when the browser is closed.',
+        ],
+      },
+      {
+        heading: '3. Analytics Cookies (only with your consent)',
+        paragraphs: [
+          'Google Analytics 4 uses the following cookies to measure page visits as statistics:',
+        ],
+        bullets: [
+          '_ga and _ga_<id>: used to distinguish visitors; kept for 2 years.',
+        ],
+      },
+      {
+        heading: '4. Marketing Cookies (only with your consent)',
+        paragraphs: [
+          'Google Ads and Google Tag Manager use the following cookie to measure how our ads lead to appointment requests:',
+        ],
+        bullets: [
+          '_gcl_au: used to match an ad click with a conversion; kept for 90 days.',
+        ],
+      },
+      {
+        heading: '5. Third-Party Content',
+        paragraphs: [
+          'The Google Map in the contact section loads automatically if you have accepted cookies (Marketing); otherwise only when you click “Show Map”. No request is sent to Google before that. The fonts on our website are served from our own server.',
+        ],
+        bullets: [],
+      },
+      {
+        heading: '6. Transfers Abroad',
+        paragraphs: [
+          'If you consent to analytics and marketing cookies, data collected through them may be transferred to servers of Google LLC outside Türkiye. This transfer is based on your explicit consent under Article 9 of Personal Data Protection Law No. 6698 (KVKK).',
+        ],
+        bullets: [],
+      },
+      {
+        heading: '7. Managing Your Preferences',
+        paragraphs: [
+          'You can withdraw or change your consent at any time via the “Cookie Preferences” link at the bottom of the page or the button below. You can also delete or block cookies in your browser settings. For your rights regarding personal data, see our Privacy Notice.',
         ],
         bullets: [],
       },

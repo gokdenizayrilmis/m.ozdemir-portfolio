@@ -38,6 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...buildLocalizedEntries('/', new Date(), 'weekly', 1.0),
     ...buildLocalizedEntries('/blog', new Date(), 'weekly', 0.8),
     ...buildLocalizedEntries('/kvkk', new Date(), 'yearly', 0.3),
+    ...buildLocalizedEntries('/cerez-politikasi', new Date(), 'yearly', 0.3),
   ];
 
   const categoryRoutes: MetadataRoute.Sitemap = categories.flatMap((c) =>

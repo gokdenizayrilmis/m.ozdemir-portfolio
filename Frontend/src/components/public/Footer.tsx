@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Category, SiteSettings } from '@/types';
 import TrackedPhoneLink from '@/components/public/TrackedPhoneLink';
+import CookiePreferencesButton from '@/components/public/CookiePreferencesButton';
 import { Phone, Mail, MapPin, Clock, ShieldCheck } from 'lucide-react';
 import {
   formatLocalizedDate,
@@ -19,6 +20,8 @@ interface FooterProps {
   settings: SiteSettings | null;
   lastUpdatedAt?: string | null;
   locale?: Locale;
+  /** Shows the "Cookie Preferences" link; only meaningful when tracking tags are configured. */
+  showCookiePreferences?: boolean;
 }
 
 export default function Footer({
@@ -26,6 +29,7 @@ export default function Footer({
   settings,
   lastUpdatedAt,
   locale = DEFAULT_LOCALE,
+  showCookiePreferences = false,
 }: FooterProps) {
   const dict = getDictionary(locale);
   const currentYear = new Date().getFullYear();
@@ -124,12 +128,20 @@ export default function Footer({
             </li>
             <li>
               <Link
-                href={localizePath('/kvkk', locale)}
+                href={localizePath('/cerez-politikasi', locale)}
                 className="hover:text-peach-200 transition"
               >
                 {dict.footer.cookieLink}
               </Link>
             </li>
+            {showCookiePreferences && (
+              <li>
+                <CookiePreferencesButton
+                  label={dict.cookieConsent.manage}
+                  className="hover:text-peach-200 transition text-start"
+                />
+              </li>
+            )}
           </ul>
         </div>
 

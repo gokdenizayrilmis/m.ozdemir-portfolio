@@ -239,6 +239,10 @@ const tr = {
     mapTitle: 'Haritada Kliniğimiz',
     mapBadge: 'Ataköy Towers',
     mapIframeTitle: 'Prof. Dr. Mustafa Özdemir Klinik Haritası',
+    mapConsentText:
+      'Harita Google Haritalar’dan yüklenir; bu sırada IP adresiniz Google’a iletilir.',
+    mapLoadButton: 'Haritayı Göster',
+    mapOpenInGoogle: "Google Haritalar'da Aç",
   },
   buttons: {
     callUs: 'Bizi Arayın',
@@ -379,7 +383,96 @@ const tr = {
       {
         heading: '4. Çerez (Cookie) Politikası',
         paragraphs: [
-          'Web sitemizde ziyaretçi deneyimini iyileştirmek, Google Core Web Vitals hız metriklerini izlemek ve reklam dönüşümlerini (Google Ads / Analytics) analiz etmek amacıyla teknik çerezler kullanılmaktadır.',
+          'Sitemizde yalnızca sitenin çalışması için zorunlu olan çerezler ve benzeri teknolojiler onay aranmaksızın kullanılır. Ziyaret istatistikleri (Google Analytics) ve reklam ölçümü (Google Ads) için kullanılan çerezler ise ancak açık rızanızla, ilk ziyaretinizde gösterilen çerez onay panelinden verdiğiniz tercihe göre etkinleştirilir. Ayrıntılar ve tercihlerinizi değiştirme yolları için sayfanın altındaki “Çerez Politikası” bağlantısını inceleyebilirsiniz.',
+        ],
+        bullets: [] as string[],
+      },
+    ],
+  },
+  cookieConsent: {
+    dialogLabel: 'Çerez onayı',
+    title: 'Çerez Tercihleriniz',
+    description:
+      'İstatistik, reklam ölçümü ve Google Haritalar için çerezleri yalnızca onayınızla kullanıyoruz.',
+    policyLink: 'Çerez Politikası',
+    accept: 'Kabul Et',
+    reject: 'Reddet',
+    preferences: 'Tercihler',
+    save: 'Seçimleri Kaydet',
+    alwaysOn: 'Her zaman açık',
+    necessaryTitle: 'Zorunlu',
+    necessaryDesc:
+      'Sitenin güvenli çalışması ve çerez tercihinizin hatırlanması için gereklidir; kapatılamaz.',
+    analyticsTitle: 'Analitik',
+    analyticsDesc:
+      'Google Analytics ile hangi sayfaların ziyaret edildiğini istatistiksel olarak ölçmemizi sağlar.',
+    marketingTitle: 'Pazarlama',
+    marketingDesc:
+      'Google Ads reklamlarımızın randevu taleplerine dönüşümünü ölçmemizi ve iletişim bölümündeki Google Haritalar’ın otomatik yüklenmesini sağlar.',
+    manage: 'Çerez Tercihleri',
+    close: 'Kapat',
+  },
+  cookiePolicy: {
+    metaTitle: 'Çerez Politikası | Prof. Dr. Mustafa Özdemir',
+    metaDesc:
+      'Prof. Dr. Mustafa Özdemir Muayenehanesi web sitesinde kullanılan çerezler, kullanım amaçları ve çerez tercihlerinizi nasıl yönetebileceğiniz.',
+    pageTitle: 'Çerez Politikası',
+    pageSubtitle: 'Sitemizde hangi çerezlerin, hangi amaçla ve ne kadar süreyle kullanıldığı',
+    manageCta: 'Çerez Tercihlerini Değiştir',
+    sections: [
+      {
+        heading: '1. Çerez Nedir?',
+        paragraphs: [
+          'Çerezler, ziyaret ettiğiniz web sitesi tarafından tarayıcınıza kaydedilen küçük metin dosyalarıdır. Bu politikada tarayıcı depolama alanı (localStorage / sessionStorage) gibi benzer teknolojiler de çerez kapsamında değerlendirilmektedir.',
+        ],
+        bullets: [] as string[],
+      },
+      {
+        heading: '2. Zorunlu Çerezler (onay gerektirmez)',
+        paragraphs: [
+          'Aşağıdaki kayıtlar sitenin çalışması ve tercihlerinizin hatırlanması için kullanılır ve kapatılamaz:',
+        ],
+        bullets: [
+          'clinic_cookie_consent (localStorage): Çerez tercihinizi saklar; siz silene kadar tutulur.',
+          'clinic_utm_data (sessionStorage): Siteye hangi kampanya bağlantısıyla geldiğinizi tarayıcı oturumu boyunca saklar; çerez içermez ve tarayıcı kapanınca silinir.',
+        ],
+      },
+      {
+        heading: '3. Analitik Çerezler (yalnızca onayınızla)',
+        paragraphs: [
+          'Google Analytics 4, sayfa ziyaretlerini istatistiksel olarak ölçmek için aşağıdaki çerezleri kullanır:',
+        ],
+        bullets: [
+          '_ga ve _ga_<kimlik>: Ziyaretçileri ayırt etmek için kullanılır; saklama süresi 2 yıldır.',
+        ],
+      },
+      {
+        heading: '4. Pazarlama Çerezleri (yalnızca onayınızla)',
+        paragraphs: [
+          'Google Ads ve Google Etiket Yöneticisi, reklamlarımızın randevu taleplerine dönüşümünü ölçmek için aşağıdaki çerezleri kullanır:',
+        ],
+        bullets: [
+          '_gcl_au: Reklam tıklamasının dönüşümle eşleştirilmesi için kullanılır; saklama süresi 90 gündür.',
+        ],
+      },
+      {
+        heading: '5. Üçüncü Taraf İçerikler',
+        paragraphs: [
+          'İletişim bölümündeki Google Haritalar, çerezleri kabul ettiyseniz (Pazarlama) otomatik olarak, aksi hâlde yalnızca “Haritayı Göster” düğmesine tıkladığınızda yüklenir; bundan önce Google’a hiçbir istek gönderilmez. Sitemizdeki yazı tipleri kendi sunucumuzdan sunulur.',
+        ],
+        bullets: [] as string[],
+      },
+      {
+        heading: '6. Yurt Dışına Aktarım',
+        paragraphs: [
+          'Analitik ve pazarlama çerezlerine onay vermeniz hâlinde, bu çerezler aracılığıyla toplanan veriler Google LLC’nin yurt dışındaki sunucularına aktarılabilir. Bu aktarım, 6698 sayılı KVKK’nın 9. maddesi kapsamında açık rızanıza dayanır.',
+        ],
+        bullets: [] as string[],
+      },
+      {
+        heading: '7. Tercihlerinizi Yönetme',
+        paragraphs: [
+          'Verdiğiniz onayı dilediğiniz zaman sayfanın altındaki “Çerez Tercihleri” bağlantısından veya aşağıdaki düğmeden geri alabilir ya da değiştirebilirsiniz. Tarayıcınızın ayarlarından da çerezleri silebilir veya engelleyebilirsiniz. Kişisel verilerinize ilişkin haklarınız için KVKK Aydınlatma Metnimizi inceleyebilirsiniz.',
         ],
         bullets: [] as string[],
       },

@@ -3,12 +3,14 @@ import type { Metadata } from 'next';
 import { buildPageMetadata } from '@/utils/seo';
 import { notFound } from 'next/navigation';
 import '../globals.css';
+import { interFont, playfairFont, plexArabicFont } from '../fonts';
 import Header from '@/components/public/Header';
 import Footer from '@/components/public/Footer';
 import StickyMobileBar from '@/components/public/StickyMobileBar';
 import JsonLdSchema from '@/components/public/JsonLdSchema';
 import UtmInitializer from '@/components/public/UtmInitializer';
 import AnalyticsScripts from '@/components/public/AnalyticsScripts';
+import CookieConsentBanner from '@/components/public/CookieConsentBanner';
 import MotionProvider from '@/components/public/MotionProvider';
 import { SITE_URL } from '@/constants/api-endpoints';
 import {
@@ -18,11 +20,13 @@ import {
   treatmentService,
 } from '@/services';
 import { getLatestUpdatedAt } from '@/utils/date';
+import { hasTrackingTags } from '@/utils/analytics';
 import {
   getDictionary,
   getDirection,
   getLanguageAlternates,
   isValidLocale,
+  localizePath,
   LOCALE_META,
   LOCALES,
 } from '@/i18n';
@@ -114,23 +118,21 @@ export default async function LocalePublicLayout({
       ...rawTreatments,
       ...rawBlogs,
     ])?.toISOString() ?? null;
+  // Consent is only asked for when there is a Google tag that would use it.
+  const trackingEnabled = hasTrackingTags(
+    settings?.googleTagManagerId,
+    settings?.googleAnalyticsId
+  );
+  const fontVariables = [
+    interFont.variable,
+    playfairFont.variable,
+    locale === 'ar' ? plexArabicFont.variable : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <html lang={meta.htmlLang} dir={dir}>
-      {locale === 'ar' && (
-        <head>
-          <link rel="preconnect" href="https://fonts.googleapis.com" />
-          <link
-            rel="preconnect"
-            href="https://fonts.gstatic.com"
-            crossOrigin="anonymous"
-          />
-          <link
-            rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
-          />
-        </head>
-      )}
+    <html lang={meta.htmlLang} dir={dir} className={fontVariables}>
       <body className="min-h-screen flex flex-col selection:bg-amber-100 selection:text-amber-900 font-sans">
         <MotionProvider>
           <Suspense fallback={null}>
@@ -167,12 +169,19 @@ export default async function LocalePublicLayout({
             settings={settings}
             lastUpdatedAt={siteLastUpdatedAt}
             locale={locale}
+            showCookiePreferences={trackingEnabled}
           />
           <StickyMobileBar
             phone={phone}
             whatsappNumber={whatsappNumber}
             locale={locale}
           />
+          {trackingEnabled && (
+            <CookieConsentBanner
+              labels={dict.cookieConsent}
+              policyHref={localizePath('/cerez-politikasi', locale)}
+            />
+          )}
         </MotionProvider>
       </body>
     </html>

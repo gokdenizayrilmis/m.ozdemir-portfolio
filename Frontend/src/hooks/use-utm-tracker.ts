@@ -3,12 +3,23 @@
 import { useEffect, useCallback } from 'react';
 import { UtmData } from '@/types';
 import { leadService } from '@/services';
+import { sendAnalyticsEvent } from '@/utils/analytics';
 
 const STORAGE_KEY = 'clinic_utm_data';
 const CLICK_COOLDOWN_MS = 5000;
 const recentClickTimestamps = new Map<string, number>();
 
 const CLICK_ID_PATTERN = /^[A-Za-z0-9_\-.~]{1,300}$/;
+
+// The API rejects (400) UTM values longer than 150 characters, which would drop the whole
+// click record, so long values are truncated instead.
+const MAX_UTM_LENGTH = 150;
+const MAX_SOURCE_PAGE_LENGTH = 200;
+
+function utmParam(params: URLSearchParams, name: string): string | undefined {
+  const value = params.get(name)?.trim();
+  return value ? value.slice(0, MAX_UTM_LENGTH) : undefined;
+}
 
 function clickId(params: URLSearchParams, name: string): string | undefined {
   const value = params.get(name)?.trim();
@@ -32,9 +43,9 @@ export function initializeUtmTracking(): void {
 
   try {
     const urlParams = new URLSearchParams(window.location.search);
-    const utmSource = urlParams.get('utm_source') || undefined;
-    const utmMedium = urlParams.get('utm_medium') || undefined;
-    const utmCampaign = urlParams.get('utm_campaign') || undefined;
+    const utmSource = utmParam(urlParams, 'utm_source');
+    const utmMedium = utmParam(urlParams, 'utm_medium');
+    const utmCampaign = utmParam(urlParams, 'utm_campaign');
     const gclid = clickId(urlParams, 'gclid');
     const gbraid = clickId(urlParams, 'gbraid');
     const wbraid = clickId(urlParams, 'wbraid');
@@ -77,7 +88,7 @@ export function trackConversionClick(
 ): void {
   if (typeof window === 'undefined') return;
 
-  const currentPath = window.location.pathname || '/';
+  const currentPath = (window.location.pathname || '/').slice(0, MAX_SOURCE_PAGE_LENGTH);
   const throttleKey = `${conversionType}:${currentPath}`;
   const now = Date.now();
   const lastTrackedAt = recentClickTimestamps.get(throttleKey) ?? 0;
@@ -87,38 +98,28 @@ export function trackConversionClick(
   }
   recentClickTimestamps.set(throttleKey, now);
 
-  const utm = getStoredUtmData();
+  const stored = getStoredUtmData();
+  // Values stored before truncation existed are cut here as well.
+  const utm: UtmData = {
+    ...stored,
+    utmSource: stored.utmSource?.slice(0, MAX_UTM_LENGTH),
+    utmMedium: stored.utmMedium?.slice(0, MAX_UTM_LENGTH),
+    utmCampaign: stored.utmCampaign?.slice(0, MAX_UTM_LENGTH),
+  };
 
   try {
-    // 1. Fire GTM / GA4 dataLayer & gtag event for Google Ads Smart Bidding
-    if (typeof window !== 'undefined') {
-      const eventName =
-        conversionType === 'WhatsAppClick'
-          ? 'whatsapp_conversion'
-          : 'phone_conversion';
-      const eventParams = {
+    // 1. Conversion event for Google Ads / GA4 through exactly one channel (GTM dataLayer
+    //    or gtag, never both). Nothing reaches Google until the visitor accepts cookies.
+    sendAnalyticsEvent(
+      conversionType === 'WhatsAppClick' ? 'whatsapp_conversion' : 'phone_conversion',
+      {
         conversion_type: conversionType,
         source_page: currentPath,
         utm_source: utm.utmSource || 'direct',
         utm_medium: utm.utmMedium || 'none',
         utm_campaign: utm.utmCampaign || 'organic',
-      };
-
-      const win = window as unknown as {
-        dataLayer?: unknown[];
-        gtag?: (command: string, action: string, params: Record<string, unknown>) => void;
-      };
-
-      win.dataLayer = win.dataLayer || [];
-      win.dataLayer.push({
-        event: eventName,
-        ...eventParams,
-      });
-
-      if (typeof win.gtag === 'function') {
-        win.gtag('event', eventName, eventParams);
       }
-    }
+    );
 
     // 2. Non-blocking micro-conversion tracking via central leadService
     void leadService.trackClick({
