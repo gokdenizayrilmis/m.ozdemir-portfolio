@@ -239,10 +239,6 @@ const tr = {
     mapTitle: 'Haritada Kliniğimiz',
     mapBadge: 'Ataköy Towers',
     mapIframeTitle: 'Prof. Dr. Mustafa Özdemir Klinik Haritası',
-    mapConsentText:
-      'Harita Google Haritalar’dan yüklenir; bu sırada IP adresiniz Google’a iletilir.',
-    mapLoadButton: 'Haritayı Göster',
-    mapOpenInGoogle: "Google Haritalar'da Aç",
   },
   buttons: {
     callUs: 'Bizi Arayın',
@@ -393,7 +389,7 @@ const tr = {
     dialogLabel: 'Çerez onayı',
     title: 'Çerez Tercihleriniz',
     description:
-      'İstatistik, reklam ölçümü ve Google Haritalar için çerezleri yalnızca onayınızla kullanıyoruz.',
+      'İstatistik ve reklam ölçümü için çerezleri yalnızca onayınızla kullanıyoruz.',
     policyLink: 'Çerez Politikası',
     accept: 'Kabul Et',
     reject: 'Reddet',
@@ -408,7 +404,7 @@ const tr = {
       'Google Analytics ile hangi sayfaların ziyaret edildiğini istatistiksel olarak ölçmemizi sağlar.',
     marketingTitle: 'Pazarlama',
     marketingDesc:
-      'Google Ads reklamlarımızın randevu taleplerine dönüşümünü ölçmemizi ve iletişim bölümündeki Google Haritalar’ın otomatik yüklenmesini sağlar.',
+      'Google Ads reklamlarımızın randevu taleplerine dönüşümünü ölçmemizi sağlar.',
     manage: 'Çerez Tercihleri',
     close: 'Kapat',
   },
@@ -458,7 +454,7 @@ const tr = {
       {
         heading: '5. Üçüncü Taraf İçerikler',
         paragraphs: [
-          'İletişim bölümündeki Google Haritalar, çerezleri kabul ettiyseniz (Pazarlama) otomatik olarak, aksi hâlde yalnızca “Haritayı Göster” düğmesine tıkladığınızda yüklenir; bundan önce Google’a hiçbir istek gönderilmez. Sitemizdeki yazı tipleri kendi sunucumuzdan sunulur.',
+          'İletişim bölümünde konumumuzu göstermek için Google Haritalar (Google LLC) yerleştirilmiştir. Harita yüklendiğinde Google, IP adresiniz gibi teknik bilgileri kendi gizlilik politikası kapsamında işleyebilir; sitemiz bu harita üzerinden sizinle ilgili ek bir bilgi toplamaz. Sitemizdeki yazı tipleri kendi sunucumuzdan sunulur.',
         ],
         bullets: [] as string[],
       },

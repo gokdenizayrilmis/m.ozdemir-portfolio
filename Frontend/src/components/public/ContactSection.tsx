@@ -2,8 +2,7 @@ import { SiteSettings } from '@/types';
 import ContactActionButtons from '@/components/public/ContactActionButtons';
 import TrackedPhoneLink from '@/components/public/TrackedPhoneLink';
 import { FadeIn } from '@/components/public/MotionPrimitives';
-import MapEmbed from '@/components/public/MapEmbed';
-import { googleMapsSearchUrl, isAllowedMapsEmbedUrl } from '@/utils/maps';
+import { isAllowedMapsEmbedUrl } from '@/utils/maps';
 import { Phone, PhoneCall, Mail, MapPin, Clock, Info } from 'lucide-react';
 import { DEFAULT_LOCALE, getDictionary, type Locale } from '@/i18n';
 
@@ -185,14 +184,15 @@ export default function ContactSection({
               </span>
             </div>
             <div className="w-full flex-1 min-h-[340px] lg:min-h-[420px] rounded-2xl overflow-hidden border border-bronze-100">
-              <MapEmbed
+              <iframe
                 src={mapEmbedUrl}
+                width="100%"
+                height="100%"
+                style={{ border: 0 }}
+                allowFullScreen={false}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
                 title={dict.contact.mapIframeTitle}
-                placeLabel="Prof. Dr. Mustafa Özdemir"
-                consentText={dict.contact.mapConsentText}
-                loadLabel={dict.contact.mapLoadButton}
-                openLabel={dict.contact.mapOpenInGoogle}
-                externalUrl={googleMapsSearchUrl(address)}
               />
             </div>
           </div>

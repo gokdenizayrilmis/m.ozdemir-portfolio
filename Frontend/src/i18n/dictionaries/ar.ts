@@ -240,10 +240,6 @@ const ar: Dictionary = {
     mapTitle: 'موقع العيادة على الخريطة',
     mapBadge: 'أتاكوي تاورز',
     mapIframeTitle: 'خريطة موقع عيادة أ.د. مصطفى أوزدمير',
-    mapConsentText:
-      'تُحمَّل الخريطة من خرائط Google التي تتلقى عنوان IP الخاص بكم.',
-    mapLoadButton: 'عرض الخريطة',
-    mapOpenInGoogle: 'فتح في خرائط Google',
   },
   buttons: {
     callUs: 'اتصل بنا',
@@ -393,7 +389,7 @@ const ar: Dictionary = {
     dialogLabel: 'الموافقة على ملفات الارتباط',
     title: 'تفضيلات ملفات الارتباط',
     description:
-      'نستخدم ملفات الارتباط للإحصاءات وقياس الإعلانات وخرائط Google بموافقتكم فقط.',
+      'نستخدم ملفات الارتباط للإحصاءات وقياس الإعلانات بموافقتكم فقط.',
     policyLink: 'سياسة ملفات الارتباط',
     accept: 'قبول',
     reject: 'رفض',
@@ -408,7 +404,7 @@ const ar: Dictionary = {
       'تتيح لنا قياس الصفحات التي تتم زيارتها إحصائياً عبر Google Analytics.',
     marketingTitle: 'تسويقية',
     marketingDesc:
-      'تتيح لنا قياس تحوّل إعلانات Google Ads إلى طلبات مواعيد، وتحميل خرائط Google في قسم التواصل تلقائياً.',
+      'تتيح لنا قياس تحوّل إعلانات Google Ads إلى طلبات مواعيد.',
     manage: 'تفضيلات ملفات الارتباط',
     close: 'إغلاق',
   },

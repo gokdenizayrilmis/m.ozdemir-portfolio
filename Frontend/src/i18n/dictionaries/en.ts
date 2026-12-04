@@ -241,10 +241,6 @@ const en: Dictionary = {
     mapTitle: 'Clinic Location on Map',
     mapBadge: 'Ataköy Towers',
     mapIframeTitle: 'Prof. Dr. Mustafa Özdemir Clinic Map',
-    mapConsentText:
-      'The map loads from Google Maps, which receives your IP address.',
-    mapLoadButton: 'Show Map',
-    mapOpenInGoogle: 'Open in Google Maps',
   },
   buttons: {
     callUs: 'Call Us',
@@ -395,7 +391,7 @@ const en: Dictionary = {
     dialogLabel: 'Cookie consent',
     title: 'Your Cookie Preferences',
     description:
-      'We use cookies for statistics, ad measurement and Google Maps only with your consent.',
+      'We use cookies for statistics and ad measurement only with your consent.',
     policyLink: 'Cookie Policy',
     accept: 'Accept',
     reject: 'Reject',
@@ -410,7 +406,7 @@ const en: Dictionary = {
       'Lets us measure which pages are visited, as statistics, with Google Analytics.',
     marketingTitle: 'Marketing',
     marketingDesc:
-      'Lets us measure how our Google Ads lead to appointment requests, and loads Google Maps in the contact section automatically.',
+      'Lets us measure how our Google Ads lead to appointment requests.',
     manage: 'Cookie Preferences',
     close: 'Close',
   },
