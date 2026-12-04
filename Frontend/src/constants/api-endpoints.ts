@@ -78,6 +78,9 @@ export const API_ENDPOINTS = {
   SETTINGS: {
     BASE: '/settings',
   },
+  ADMIN_USERS: {
+    BASE: '/adminusers',
+  },
   MEDIA: {
     UPLOAD: (folder: string = 'general') =>
       `/media/upload?folder=${encodeURIComponent(folder)}`,

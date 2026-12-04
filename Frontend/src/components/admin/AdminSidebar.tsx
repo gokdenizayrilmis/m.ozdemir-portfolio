@@ -18,6 +18,7 @@ import {
   MapPin,
   BarChart3,
   KeyRound,
+  UserCog,
   X,
 } from 'lucide-react';
 
@@ -107,6 +108,11 @@ export default function AdminSidebar({
       title: 'Blog & Makaleler',
       href: '/admin/blogs',
       icon: BookOpen,
+    },
+    {
+      title: 'Yönetici Hesapları',
+      href: '/admin/users',
+      icon: UserCog,
     },
   ];
 

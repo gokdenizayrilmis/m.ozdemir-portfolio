@@ -220,6 +220,20 @@ export interface ChangePasswordPayload {
   newPassword: string;
 }
 
+export interface AdminUser {
+  id: string;
+  email: string;
+  fullName: string;
+  role: string;
+  createdAt: string;
+}
+
+export interface CreateAdminUserPayload {
+  fullName: string;
+  email: string;
+  password: string;
+}
+
 export interface TrackClickPayload {
   conversionType: 'WhatsAppClick' | 'PhoneClick';
   sourcePageSlug: string;

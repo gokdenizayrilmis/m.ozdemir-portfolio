@@ -8,6 +8,7 @@ import { SiteSettings, SiteSettingsTranslation, SupportedTranslationLocale } fro
 import { SETTINGS_SUB_ITEMS } from '@/components/admin/AdminSidebar';
 import { useAdminToast } from '@/components/admin/AdminToast';
 import AdminLoadError from '@/components/admin/AdminLoadError';
+import { isAllowedMapsEmbedUrl } from '@/utils/maps';
 import {
   Save,
   Loader2,
@@ -115,10 +116,10 @@ function AdminSettingsContent() {
       return;
     }
 
-    if (newPassword.length < 6) {
+    if (newPassword.length < 12) {
       setPasswordStatus({
         type: 'error',
-        message: 'Yeni şifre en az 6 karakter olmalıdır.',
+        message: 'Yeni şifre en az 12 karakter olmalıdır.',
       });
       return;
     }
@@ -435,8 +436,15 @@ function AdminSettingsContent() {
                 />
               </div>
 
-              {/* Live Map Preview */}
-              {settings.googleMapsEmbedUrl && (
+              {/* Live Map Preview: only Google Maps embed URLs (the API rejects others too). */}
+              {settings.googleMapsEmbedUrl &&
+                !isAllowedMapsEmbedUrl(settings.googleMapsEmbedUrl) && (
+                  <p className="text-[11px] text-rose-600 font-medium">
+                    Yalnızca Google Haritalar &quot;Haritayı yerleştir&quot; bağlantısı
+                    (https://www.google.com/maps/embed?pb=...) kabul edilir.
+                  </p>
+                )}
+              {isAllowedMapsEmbedUrl(settings.googleMapsEmbedUrl) && (
                 <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 h-48">
                   <iframe
                     src={settings.googleMapsEmbedUrl}
@@ -677,10 +685,10 @@ function AdminSettingsContent() {
                 <input
                   type="password"
                   required
-                  minLength={6}
+                  minLength={12}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="En az 6 karakter"
+                  placeholder="En az 12 karakter"
                   className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                 />
               </div>
@@ -692,7 +700,7 @@ function AdminSettingsContent() {
                 <input
                   type="password"
                   required
-                  minLength={6}
+                  minLength={12}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Yeni şifreyi doğrulayın"

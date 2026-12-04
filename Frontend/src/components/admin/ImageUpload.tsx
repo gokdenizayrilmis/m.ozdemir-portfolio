@@ -113,7 +113,7 @@ export default function ImageUpload({
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/avif,image/svg+xml"
+        accept="image/jpeg,image/png,image/webp,image/avif"
         onChange={handleFileChange}
         className="hidden"
       />
@@ -179,7 +179,7 @@ export default function ImageUpload({
               Görsel seçmek için tıklayın veya buraya sürükleyin
             </p>
             <p className="text-[11px] text-slate-400 mt-1">
-              PNG, JPG, WEBP, AVIF veya SVG (Maks. 10MB)
+              PNG, JPG, WEBP veya AVIF (Maks. 10MB)
             </p>
           </div>
         )}

@@ -6,4 +6,5 @@ export * from './lead.service';
 export * from './settings.service';
 export * from './auth.service';
 export * from './media.service';
+export * from './admin-user.service';
 

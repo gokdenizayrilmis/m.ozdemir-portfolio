@@ -27,6 +27,9 @@ function AdminTopbar({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
     if (pathname.startsWith('/admin/blogs')) {
       return ['Panel', 'Blog & Makaleler'];
     }
+    if (pathname.startsWith('/admin/users')) {
+      return ['Panel', 'Yönetici Hesapları'];
+    }
     if (pathname.startsWith('/admin/settings')) {
       const sub = SETTINGS_SUB_ITEMS.find((s) => s.tab === activeTab);
       return ['Panel', 'Klinik Ayarları', sub?.title || 'İletişim & Konum'];
