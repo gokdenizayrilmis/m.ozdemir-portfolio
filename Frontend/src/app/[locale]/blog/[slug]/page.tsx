@@ -30,6 +30,7 @@ import {
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
+import { sanitizeHtml } from '@/utils/sanitize-html';
 
 interface PageProps {
   params: Promise<{ locale: string; slug: string }>;
@@ -333,7 +334,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
 
               <div className="p-6 sm:p-8 pt-6 prose-medical">
                 <div
-                  dangerouslySetInnerHTML={{ __html: blog.htmlContent }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(blog.htmlContent) }}
                 />
               </div>
 

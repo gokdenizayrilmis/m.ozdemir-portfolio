@@ -10,6 +10,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
+import { sanitizeHtml } from '@/utils/sanitize-html';
 
 interface ContentSection {
   id: string;
@@ -475,7 +476,7 @@ export default function SectionContentEditor({
       ) : (
         <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 min-h-[220px] max-h-[380px] overflow-y-auto prose-medical text-sm">
           {value ? (
-            <div dangerouslySetInnerHTML={{ __html: value }} />
+            <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(value) }} />
           ) : (
             <p className="text-slate-400 italic text-xs">
               Önizlenecek içerik henüz eklenmedi.

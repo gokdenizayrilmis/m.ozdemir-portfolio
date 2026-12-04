@@ -16,6 +16,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { resolveMediaUrl } from '@/utils/cn';
+import { sanitizeHtml } from '@/utils/sanitize-html';
 import { formatLocalizedDate, getEffectiveUpdatedAt } from '@/utils/date';
 import {
   DEFAULT_LOCALE,
@@ -306,7 +307,7 @@ export default async function TreatmentDetailPage({ params }: PageProps) {
 
               <div className="p-6 sm:p-8 pt-6 prose-medical">
                 <div
-                  dangerouslySetInnerHTML={{ __html: treatment.htmlContent }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(treatment.htmlContent) }}
                 />
               </div>
             </article>

@@ -2,6 +2,9 @@
   "name": "clinic-web",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -12,6 +15,7 @@
   },
   "dependencies": {
     "clsx": "^2.1.1",
+    "isomorphic-dompurify": "^3.19.0",
     "lucide-react": "^0.468.0",
     "motion": "^14.14.0",
     "next": "^15.5.29",
